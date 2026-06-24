@@ -43,15 +43,15 @@ print_progress_only_to_rank_0 = 1
 # Default is 1.0, for standard geometric units
 # G_Newton = 1.0
 
-# Axion (scalar) cloud initial data
-scalar_amplitude = 0.01
-cloud_width = 10.0
-scalar_mass = 0.2
+# Axion (scalar) eigenmode cloud initial data (n=2, l=m=1)
+scalar_amplitude = 1e-3
+scalar_mass = 0.4        # mu; with M=1 this is alpha = M mu = 0.4
 
 # Kerr BH background
 kerr_mass = 1.0
-kerr_spin = 0.5
+kerr_spin = 0.99   # near-extremal: Omega_H ~ 0.43 > omega ~ 0.39, so superradiant
 # kerr_center = 64 64 64 # defaults to grid centre
+# probe_point = 76.5 64 64 # defaults to ~2 a0 out along x (cloud peak)
 
 #################################################
 # Grid parameters
@@ -133,7 +133,7 @@ extrapolating_vars = phi Pi
 
 # dt will be dx*dt_multiplier on each grid level
 dt_multiplier = 0.25
-stop_time = 100.0
+stop_time = 200.0   # ~12 oscillation periods for omega_R extraction
 # max_steps = 4
 
 # Spatial derivative order (only affects CCZ4 RHS)

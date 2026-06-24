@@ -29,6 +29,7 @@
 #include "KerrBH.hpp"
 #include "Potential.hpp"
 #include "ScalarField.hpp"
+#include "ScalarFieldProbe.hpp"
 #include "SetValue.hpp"
 
 // Things to do at each advance step, after the RK4 is calculated
@@ -195,4 +196,15 @@ void AxionSuperradianceLevel::specificPostTimeStep()
     if (m_p.AH_activate && m_level == m_p.AH_params.level_to_run)
         m_bh_amr.m_ah_finder.solve(m_dt, m_time, m_restart_time);
 #endif
+
+    // Record phi(t), Pi(t) at a fixed probe point once per coarse step, so we
+    // can extract the cloud oscillation frequency omega_R offline.
+    if (m_level == 0)
+    {
+        fillAllGhosts();
+        m_gr_amr.m_interpolator->refresh();
+        ScalarFieldProbe probe(m_p.probe_point, m_dt, m_time, m_restart_time);
+        probe.execute_query(m_gr_amr.m_interpolator,
+                            m_p.data_path + "phi_probe");
+    }
 }

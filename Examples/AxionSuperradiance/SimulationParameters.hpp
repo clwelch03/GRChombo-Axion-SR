@@ -29,19 +29,30 @@ class SimulationParameters : public SimulationParametersBase
     {
         pp.load("G_Newton", G_Newton, 1.0);
 
-        // Initial scalar (axion) cloud
-        initial_params.center =
-            center; // already read in SimulationParametersBase
-        pp.load("scalar_amplitude", initial_params.amplitude, 0.1);
-        pp.load("cloud_width", initial_params.width, 1.0);
-        pp.load("scalar_mass", potential_params.scalar_mass, 0.1);
-
         // Kerr BH background
         pp.load("kerr_mass", kerr_params.mass, 1.0);
         pp.load("kerr_spin", kerr_params.spin, 0.0);
         pp.load("kerr_center", kerr_params.center, center);
         pp.load("kerr_spin_direction", kerr_params.spin_direction,
                 {0., 0., 1.});
+
+        // Axion potential
+        pp.load("scalar_mass", potential_params.scalar_mass, 0.1);
+
+        // Initial scalar (axion) eigenmode cloud. mu and M are taken from the
+        // potential and Kerr params so they are specified only once.
+        initial_params.center = center; // read in SimulationParametersBase
+        pp.load("scalar_amplitude", initial_params.amplitude, 0.1);
+        initial_params.scalar_mass = potential_params.scalar_mass; // mu
+        initial_params.bh_mass = kerr_params.mass;                 // M
+
+        // Probe point for the phi(t) time series. Defaults to ~2 a0 out along x
+        // from the centre, near the peak of phi ~ x exp(-r/2 a0).
+        double a0 = 1.0 / (kerr_params.mass * potential_params.scalar_mass *
+                           potential_params.scalar_mass);
+        std::array<double, CH_SPACEDIM> default_probe = center;
+        default_probe[0] += 2.0 * a0;
+        pp.load("probe_point", probe_point, default_probe);
 
 #ifdef USE_AHFINDER
         pp.load("AH_initial_guess", AH_initial_guess, 0.5 * kerr_params.mass);
@@ -61,6 +72,13 @@ class SimulationParameters : public SimulationParametersBase
                         std::abs(kerr_params.spin) <= kerr_params.mass,
                         "must satisfy |a| <= M = " +
                             std::to_string(kerr_params.mass));
+        // The n=2 cloud peaks near 4 a0 = 4/(M mu^2); warn if it does not fit
+        // comfortably inside the (half) domain.
+        double a0 = 1.0 / (kerr_params.mass * potential_params.scalar_mass *
+                           potential_params.scalar_mass);
+        warn_parameter("scalar_mass", potential_params.scalar_mass,
+                       4.0 * a0 < 0.4 * L,
+                       "cloud radius ~4 a0 may be too large for the domain L");
     }
 
     // Initial data for matter, potential and the Kerr BH background
@@ -68,6 +86,7 @@ class SimulationParameters : public SimulationParametersBase
     InitialAxionData::params_t initial_params;
     Potential::params_t potential_params;
     KerrBH::params_t kerr_params;
+    std::array<double, CH_SPACEDIM> probe_point; //!< phi(t) time-series probe
 
 #ifdef USE_AHFINDER
     double AH_initial_guess;
