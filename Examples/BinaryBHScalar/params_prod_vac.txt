@@ -1,0 +1,119 @@
+# Milestone-4 PRODUCTION, VACUUM TWIN. Equal-mass quasi-circular BBH from the
+# paper's ~26 Hz start (coordinate separation ~12.2 M) evolved THROUGH MERGER.
+# max_level = 8 (one level above the validated M3 inspiral), TwoPunctures ID,
+# Weyl4 extraction. scalar_amplitude = 0 -> this is the vacuum control run; its
+# waveform is subtracted from the cloud run to isolate the cloud dephasing.
+# Long run: checkpointed, resumed across 24 h wall-time limits.
+
+#################################################
+# Filesystem parameters
+verbosity = 0
+chk_prefix = BBHScalarProdVacChk_
+plot_prefix = BBHScalarProdVacPlot_
+# restart_file = BBHScalarProdVacChk_000XXX.3d.hdf5   # set on resubmission to resume
+
+checkpoint_interval = 100     # ~ every 100 M
+plot_interval = 200
+num_plot_vars = 4
+plot_vars = chi phi Weyl4_Re Weyl4_Im
+
+hdf5_subpath = "hdf5_prodvac"
+pout_subpath = "pout_prodvac"
+data_subpath = "data_prodvac"
+print_progress_only_to_rank_0 = 1
+
+#################################################
+# Scalar-field matter (VACUUM: amplitude 0; cloud tagging off)
+G_Newton = 1.0
+scalar_mass = 0.43
+scalar_amplitude = 0.0
+cloud_tagging_level = 0
+
+#################################################
+# Grid parameters
+N_full = 64
+L_full = 256
+
+max_level = 7
+# Level Regridding: 0  1  2  3  4  5  6
+regrid_interval =   0  0  0 32 32 32 32
+regrid_threshold = 0.05
+
+max_box_size = 16
+min_box_size = 16
+
+#################################################
+# Boundary Conditions parameters
+isPeriodic = 0 0 0
+hi_boundary = 1 1 1
+lo_boundary = 1 1 2
+
+vars_parity            = 0 0 4 6 0 5 0    #chi and hij
+                         0 0 4 6 0 5 0    #K and Aij
+                         0 1 2 3          #Theta and Gamma
+                         0 1 2 3 1 2 3    #lapse shift and B
+                         0 0              #phi and Pi
+vars_parity_diagnostic = 0 1 2 3          #Ham and Mom
+                         0 7              #Weyl
+
+num_nonzero_asymptotic_vars = 5
+nonzero_asymptotic_vars = chi h11 h22 h33 lapse
+nonzero_asymptotic_values = 1.0 1.0 1.0 1.0 1.0
+
+#################################################
+# Evolution parameters
+dt_multiplier = 0.25
+stop_time = 1600.0
+
+max_spatial_derivative_order = 4
+nan_check = 1
+
+lapse_advec_coeff = 1.0
+lapse_coeff = 2.0
+lapse_power = 1.0
+
+shift_advec_coeff = 0.0
+shift_Gamma_coeff = 0.75
+eta = 1.0
+
+formulation = 0 # CCZ4
+kappa1 = 0.1
+kappa2 = 0.
+kappa3 = 1.
+covariantZ4 = 1
+
+sigma = 1.0
+
+track_punctures = 1
+puncture_tracking_level = 6
+calculate_constraint_norms = 1
+
+#################################################
+# Extraction parameters
+activate_extraction = 1
+num_extraction_radii = 2
+extraction_radii = 50.0 70.0
+extraction_levels = 2 2
+num_points_phi = 24
+num_points_theta = 37
+num_modes = 3
+modes = 2 0
+        2 1
+        2 2
+
+#################################################
+# Two Punctures parameters (equal-mass, quasi-circular, D ~ 12.2 M)
+TP_calculate_target_masses = true
+TP_target_mass_plus = 0.5
+TP_target_mass_minus = 0.5
+TP_offset_plus = 6.10679
+TP_offset_minus = -6.10679
+TP_momentum_plus = -0.000510846 0.0841746 0.0
+TP_momentum_minus = 0.000510846 -0.0841746 0.0
+TP_spin_plus = 0.0 0.0 0.0
+TP_spin_minus = 0.0 0.0 0.0
+
+TP_epsilon = 1e-6
+TP_use_spectral_interpolation = true
+TP_initial_lapse = psi^n
+TP_initial_lapse_psi_exponent = -2.0
