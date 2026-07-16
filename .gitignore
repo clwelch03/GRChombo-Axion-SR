@@ -28,6 +28,16 @@ data
 datasets
 plots
 
+# Python
+__pycache__/
+*.npz
+
+# Analysis / postprocessing artifacts (regenerable from scripts + data)
+*.gif
+*.aux
+cloud_movie_writeup.pdf
+pe_out*/
+
 # Documentation
 Doxygen/html
 
