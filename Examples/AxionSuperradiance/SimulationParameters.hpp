@@ -39,10 +39,18 @@ class SimulationParameters : public SimulationParametersBase
         // Axion potential
         pp.load("scalar_mass", potential_params.scalar_mass, 0.1);
 
-        // Initial scalar (axion) eigenmode cloud. mu and M are taken from the
-        // potential and Kerr params so they are specified only once.
+        // Initial scalar (axion) eigenmode cloud: superposition of the circular
+        // states |211>, |322>, |433>. mu and M are taken from the potential and
+        // Kerr params so they are specified only once. The legacy name
+        // scalar_amplitude sets the |211> amplitude; the higher modes default to
+        // zero (single-mode) unless explicitly given.
         initial_params.center = center; // read in SimulationParametersBase
-        pp.load("scalar_amplitude", initial_params.amplitude, 0.1);
+        double amp211, amp322, amp433;
+        pp.load("scalar_amplitude", amp211, 0.1);
+        pp.load("scalar_amplitude_211", amp211, amp211);
+        pp.load("scalar_amplitude_322", amp322, 0.0);
+        pp.load("scalar_amplitude_433", amp433, 0.0);
+        initial_params.amplitudes = {amp211, amp322, amp433};
         initial_params.scalar_mass = potential_params.scalar_mass; // mu
         initial_params.bh_mass = kerr_params.mass;                 // M
 
@@ -72,13 +80,23 @@ class SimulationParameters : public SimulationParametersBase
                         std::abs(kerr_params.spin) <= kerr_params.mass,
                         "must satisfy |a| <= M = " +
                             std::to_string(kerr_params.mass));
-        // The n=2 cloud peaks near 4 a0 = 4/(M mu^2); warn if it does not fit
-        // comfortably inside the (half) domain.
+        // Each circular cloud |n,l,l> peaks near n^2 a0 (a0 = 1/(M mu^2)); the
+        // largest occupied mode sets the required domain. Warn if it does not
+        // fit comfortably inside the (half) domain.
         double a0 = 1.0 / (kerr_params.mass * potential_params.scalar_mass *
                            potential_params.scalar_mass);
+        int nmax = 0;
+        if (initial_params.amplitudes[0] != 0.0)
+            nmax = 2;
+        if (initial_params.amplitudes[1] != 0.0)
+            nmax = 3;
+        if (initial_params.amplitudes[2] != 0.0)
+            nmax = 4;
+        double r_peak = nmax * nmax * a0;
         warn_parameter("scalar_mass", potential_params.scalar_mass,
-                       4.0 * a0 < 0.4 * L,
-                       "cloud radius ~4 a0 may be too large for the domain L");
+                       r_peak < 0.4 * L,
+                       "largest cloud radius ~n^2 a0 may be too large for the "
+                       "domain L");
     }
 
     // Initial data for matter, potential and the Kerr BH background

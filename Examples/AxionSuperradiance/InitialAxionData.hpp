@@ -15,53 +15,102 @@
 #include "VarsTools.hpp"
 #include "simd.hpp"
 
-//! Sets the initial axion cloud as the n=2, l=m=1 "gravitational atom"
-//! eigenmode on the Kerr background (only phi, Pi are set here; the metric is
-//! set separately by KerrBH).
+//! Sets the initial axion cloud as a SUPERPOSITION of the circular "gravitational
+//! atom" eigenstates |n,l,m> = |2,1,1>, |3,2,2>, |4,3,3> on the Kerr background
+//! (only phi, Pi are set here; the metric is set separately by KerrBH).
 //!
-//! In the hydrogenic limit the bound state is psi ~ R_21(r) Y_11 ~ (x+iy)
-//! exp(-r/2 a0), with Bohr radius a0 = 1/(M mu^2). Writing phi = Re[psi] and
-//! (far from the BH, where alpha->1, beta->0) Pi = omega Im[psi] gives a lump
-//! rotating prograde at angular speed omega = mu (1 - alpha^2/8).
+//! These are the maximal-m (l=m=n-1) hydrogenic bound states -- exactly the modes
+//! that superradiance populates fastest for each l. In the hydrogenic limit the
+//! circular state is
+//!     psi_{n,l,l} ~ r^l e^{-r/(n a0)} Y_ll ~ (x+iy)^l e^{-r/(n a0)},
+//! with Bohr radius a0 = 1/(M mu^2) = M/alpha^2. Writing phi = Re[sum_l A_l psi_l]
+//! and Pi = Re[-i sum_l A_l omega_l psi_l] = sum_l A_l omega_l Im[psi_l] gives a
+//! superposition of lumps, each rotating prograde at its own frequency
+//!     omega_l = mu (1 - alpha^2 / (2 n^2)),  n = l+1,
+//! so the total cloud beats/precesses at the mode difference frequencies -- the
+//! multiply-occupied "gravitational molecule".
 class InitialAxionData
 {
   public:
+    static const int NUM_MODES = 3; //!< l = 1,2,3  (|211>, |322>, |433>)
+
     //! Input params for the initial eigenmode cloud
     struct params_t
     {
-        double amplitude;   //!< Overall amplitude A of the mode
+        //! Per-mode amplitudes A_l for l = 1,2,3 (index 0->|211>, 1->|322>,
+        //! 2->|433>). Set an entry to 0 to switch that cloud off.
+        std::array<double, NUM_MODES> amplitudes;
         double scalar_mass; //!< Axion mass mu
         double bh_mass;     //!< Kerr BH mass M (sets Bohr radius and omega)
         std::array<double, CH_SPACEDIM>
             center; //!< Centre of the cloud / BH (defaults to grid centre)
     };
 
-    //! The constructor: precompute the Bohr radius and mode frequency
+    //! The constructor: precompute the Bohr radius and per-mode frequencies
     InitialAxionData(const params_t a_params, const double a_dx)
         : m_dx(a_dx), m_params(a_params)
     {
         const double M = a_params.bh_mass;
         const double mu = a_params.scalar_mass;
-        const double alpha = M * mu;                // M mu, fine-structure const
-        m_a0 = 1.0 / (M * mu * mu);                 // Bohr radius = M / alpha^2
-        m_omega = mu * (1.0 - alpha * alpha / 8.0); // n=2 binding shift
+        const double alpha = M * mu;    // M mu, gravitational fine-structure const
+        m_a0 = 1.0 / (M * mu * mu);     // Bohr radius = M / alpha^2
+        // Circular-state energies: n = l+1, omega_l = mu (1 - alpha^2 / 2 n^2)
+        for (int l = 1; l <= NUM_MODES; ++l)
+        {
+            const double n = l + 1;
+            m_omega[l - 1] = mu * (1.0 - alpha * alpha / (2.0 * n * n));
+        }
     }
 
     //! Function to compute the value of the initial scalar vars on the grid
     template <class data_t> void compute(Cell<data_t> current_cell) const
     {
-        // where am I?
+        // where am I? (x varies within a SIMD pack; y,z are constant across it)
         Coordinates<data_t> coords(current_cell, m_dx, m_params.center);
         const data_t x = coords.x;
         const double y = coords.y;
         data_t r = coords.get_radius();
 
-        // n=2, l=m=1 eigenmode: phi = A x e^{-r/2a0}, Pi = A omega y e^{-r/2a0}
-        data_t envelope = m_params.amplitude * exp(-r / (2.0 * m_a0));
+        data_t phi = 0.0;
+        data_t Pi = 0.0;
+
+        // Accumulate the three circular modes. For (x+iy)^l:
+        //   l=1: Re = x,            Im = y
+        //   l=2: Re = x^2 - y^2,    Im = 2 x y
+        //   l=3: Re = x^3 - 3 x y^2, Im = 3 x^2 y - y^3
+        for (int l = 1; l <= NUM_MODES; ++l)
+        {
+            const double A = m_params.amplitudes[l - 1];
+            if (A == 0.0)
+                continue;
+
+            const double n = l + 1;
+            const data_t envelope = A * exp(-r / (n * m_a0));
+
+            data_t re, im;
+            if (l == 1)
+            {
+                re = x;
+                im = y;
+            }
+            else if (l == 2)
+            {
+                re = x * x - y * y;
+                im = 2.0 * x * y;
+            }
+            else // l == 3
+            {
+                re = x * x * x - 3.0 * x * y * y;
+                im = 3.0 * x * x * y - y * y * y;
+            }
+
+            phi += envelope * re;
+            Pi += m_omega[l - 1] * envelope * im;
+        }
 
         ScalarField<Potential>::Vars<data_t> scalar_vars;
-        scalar_vars.phi = envelope * x;
-        scalar_vars.Pi = m_omega * envelope * y;
+        scalar_vars.phi = phi;
+        scalar_vars.Pi = Pi;
 
         // store only the scalar field vars; the metric is set by KerrBH
         current_cell.store_vars(scalar_vars);
@@ -71,7 +120,7 @@ class InitialAxionData
     const double m_dx;
     const params_t m_params; //!< The matter initial condition params
     double m_a0;             //!< Bohr radius a0 = 1/(M mu^2)
-    double m_omega;          //!< Mode frequency omega = mu (1 - alpha^2/8)
+    std::array<double, NUM_MODES> m_omega; //!< Per-mode frequencies omega_l
 };
 
 #endif /* INITIALAXIONDATA_HPP_ */
