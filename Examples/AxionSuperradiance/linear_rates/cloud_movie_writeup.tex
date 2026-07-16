@@ -1,0 +1,228 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Visualizing a rotating axion cloud around a Kerr black hole:\\
+       physics, simulation, and rendering workflow}
+\author{C.~Welch \and Claude (Anthropic)}
+\date{July 16, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We document the full pipeline behind the animation
+\code{cloud\_a030.gif}: an equatorial slice of a real scalar (axion) field in
+the $|n\,\ell\,m\rangle = |211\rangle$ quasi-bound state around a Kerr black
+hole ($\alpha \equiv M\mu = 0.3$, $a/M=0.9$), evolved in full $3{+}1$D
+numerical relativity with \textsc{GRChombo} and rendered with \code{yt}. The
+$\pm$ dipole pattern of the field visibly orbits the black hole once per
+$2\pi m/\omega_R \approx 21\,M$, providing an independent visual cross-check of
+the mode identity and oscillation frequency measured in the companion analysis.
+Everything needed to reproduce the movie --- physics conventions, run
+configuration, file names, and commands --- is collected here.
+\end{abstract}
+
+\section{Physics background}
+
+\subsection{The gravitational atom}
+A scalar field of mass $\mu$ (units $G=c=1$; $\hbar=1$ so $\mu$ has dimension
+$1/\mathrm{length}$) obeying the Klein--Gordon equation
+$(\Box - \mu^2)\phi = 0$ on a Kerr background of mass $M$ admits quasi-bound
+states closely analogous to hydrogen orbitals, with ``fine-structure constant''
+\begin{equation}
+  \alpha \;\equiv\; G M \mu / c \hbar \;\to\; M\mu ,
+\end{equation}
+Bohr radius $a_0 = 1/(M\mu^2) = M/\alpha^2$, and (leading, hydrogenic)
+eigenfrequencies
+\begin{equation}
+  \omega_{n\ell m} \;\simeq\; \mu\left(1 - \frac{\alpha^2}{2n^2}\right).
+  \label{eq:hydro}
+\end{equation}
+For $\alpha=0.3$ the state simulated here, $|211\rangle$
+($n=2,\ \ell=m=1$), has $a_0 \approx 11.1\,M$, cloud density peak at
+$r \approx 2 a_0 \approx 22\,M$, and hydrogenic frequency
+$\omega \approx 0.29662/M$. The fully relativistic eigenfrequency, obtained with
+Leaver's continued-fraction method as formulated by
+Dolan~\cite{Dolan2007} (our solver: \code{linear\_rates/leaver.py}), is
+\begin{equation}
+  \omega_R^{\rm Leaver}(\alpha{=}0.3,\ a{=}0.9) \;=\; 0.296295/M .
+\end{equation}
+Because $\omega_R < m\Omega_H$ (with $\Omega_H = a/2r_+ = 0.3134/M$ at
+$a=0.9$), this state satisfies the superradiance condition and grows by
+extracting rotational energy from the hole --- though at a rate
+$\omega_I \sim 1.5\times10^{-8}/M$, far too slow to be visible in this run.
+
+\subsection{Why the pattern rotates}
+The initial data seeds the \emph{real} field
+\begin{align}
+  \phi(t{=}0) &= A\, x\, e^{-r/2a_0},
+  &
+  \Pi(t{=}0) \equiv \partial_t \phi &= A\,\omega\, y\, e^{-r/2a_0},
+  \label{eq:seed}
+\end{align}
+which is the real part of the prograde circular state
+$\phi \sim A\,\mathrm{Re}\!\left[(x+iy)\,e^{-i\omega t}\right]e^{-r/2a_0}$: a
+$+/-$ dipole in the equatorial plane. The choice of $\Pi \propto +\,\omega y$
+selects the $m=+1$ (prograde, superradiant) sense; the opposite sign would give
+$m=-1$. The pattern therefore rigidly rotates at the pattern speed
+\begin{equation}
+  \Omega_{\rm pattern} = \frac{\omega_R}{m}
+  \quad\Longrightarrow\quad
+  T_{\rm pattern} = \frac{2\pi m}{\omega_R} \approx 21.2\,M
+  \quad (\alpha=0.3).
+  \label{eq:pattern}
+\end{equation}
+With snapshots every $5\,M$ (below), the dipole advances almost exactly a
+quarter turn per frame --- the key visual check.
+
+\section{The simulation}
+
+\subsection{Code and configuration}
+The run uses the \textsc{GRChombo} example
+\code{Examples/AxionSuperradiance} in the fork
+\code{clwelch03/GRChombo-Axion-SR}: a real scalar field with potential
+$V=\tfrac12\mu^2\phi^2$ coupled to full nonlinear GR
+(\code{MatterCCZ4RHS<ScalarField>}, BSSN formulation with moving-puncture
+gauge), on an analytic Kerr initial slice (\code{KerrBH}) with the scalar
+superposed via \code{InitialAxionData} (Eq.~\ref{eq:seed}; constraints are not
+re-solved --- the amplitude $A=10^{-3}$ keeps the violation small and
+monitored).
+
+Key parameters (file \code{params\_wR\_test.txt}):
+\begin{center}
+\begin{tabular}{ll}
+\hline
+scalar mass / spin & $\mu = 0.3$ ($\alpha = M\mu = 0.3$), \quad $a = 0.9$ \\
+seed & $|211\rangle$ only, amplitude $A = 10^{-3}$ \\
+grid & $L = 128\,M$, $N = 64$, \code{max\_level} $= 5$ (fixed nested grids) \\
+resolution & $dx_{\rm coarse} = 2\,M$, \quad $dx_{\rm finest} = 0.0625\,M$ \\
+evolution & \code{dt\_multiplier} $= 0.25$, BSSN, reflective $z$ (top) BCs \\
+outputs & plot files every 10 coarse steps ($= 5\,M$); probe $\phi(t)$ each step \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Execution and data products}
+Submitted as \code{run\_wRtest.sbatch} (SLURM job 23989590) on one 32-core
+\code{lr6} node of LBNL Lawrencium (account \code{pc\_heptheory}, QOS
+\code{lr\_debug}, 2\,h wall). The job reached $t \approx 240\,M$
+($\sim$11 pattern rotations) before the wall limit --- ample. Products:
+\begin{itemize}
+  \item \code{hdf5\_wRtest/wRtestp\_0000XX.3d.hdf5} --- 48 Chombo AMR plot
+        files (fields \code{chi}, \code{phi}, \code{Ham}, \code{Mom}),
+        $t = 0,5,\dots,235\,M$;
+  \item \code{data\_wRtest/phi\_probe.dat} --- $\phi,\Pi$ time series at the
+        cloud peak ($x = 2a_0$), used for the $\omega_R$ measurement
+        ($\omega_R^{\rm NR} \approx 0.2894$, within $\sim$2\% of the Leaver
+        value; the residual offset is under active investigation and does not
+        affect the movie).
+\end{itemize}
+
+\section{Rendering workflow}
+
+\subsection{Pipeline}
+Script: \code{viz/cloud\_movie.py} (Python; \code{yt}~4.4.2, matplotlib,
+Pillow --- the \code{grviz} conda environment). For each plot file:
+\begin{enumerate}
+  \item \code{yt.load()} reads the Chombo AMR hierarchy;
+  \item an equatorial cut \code{ds.slice(z, center)} is resampled onto a
+        $400^2$ fixed-resolution buffer of width $80\,M$ centred on the hole
+        (yt handles the AMR-level compositing);
+  \item the signed field is drawn with a \emph{diverging} colormap
+        (\code{RdBu\_r}) --- appropriate because $\phi$ has polarity ($\pm$
+        lobes), with the neutral midpoint at $\phi=0$;
+  \item the color scale is \textbf{fixed across all frames} (symmetric
+        $\pm v_{\max}$ taken from a mid-run frame) --- essential for an
+        animation, otherwise per-frame autoscaling masks real amplitude
+        evolution;
+  \item the horizon is marked by a filled circle of radius
+        $r_+ = M(1+\sqrt{1-a^2}) = 1.436\,M$; a timestamp and the pattern
+        period annotate each frame;
+  \item frames are rasterized in memory and assembled into a GIF at 10\,fps
+        with Pillow (no \code{ffmpeg} on the cluster), plus a static
+        ``filmstrip'' of four consecutive frames ($\approx$ one rotation) for
+        print.
+\end{enumerate}
+
+\subsection{Commands}
+\begin{quote}\small\begin{verbatim}
+# environment
+GRVIZ=/global/scratch/projects/pc_heptheory/clwelch/software/envs/grviz
+
+# run the simulation (from Examples/AxionSuperradiance)
+sbatch run_wRtest.sbatch          # -> hdf5_wRtest/wRtestp_*.hdf5
+
+# render the movie + filmstrip
+$GRVIZ/bin/python viz/cloud_movie.py 'hdf5_wRtest/wRtestp_*.hdf5' \
+    --out linear_rates/cloud_a030 --width 80
+# products: linear_rates/cloud_a030.gif, linear_rates/cloud_a030_strip.png
+
+# wide framing (full dipole + outer spiral; the version shown in Fig. 1)
+$GRVIZ/bin/python viz/cloud_movie.py 'hdf5_wRtest/wRtestp_*.hdf5' \
+    --out linear_rates/cloud_a030_wide --width 120
+\end{verbatim}\end{quote}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{cloud_a030_wide_strip.png}
+\caption{Four consecutive frames ($t=190$--$205\,M$, spacing $5\,M$) of
+$\phi(x,y,z{=}0)$. The $+$ (red) lobe advances bottom $\to$ right $\to$ top
+$\to$ left: a quarter turn per frame, i.e.\ one full prograde
+(counterclockwise) rotation per $\sim\!21\,M$, matching
+Eq.~(\ref{eq:pattern}). The black dot marks the horizon, $r_+=1.436\,M$.
+The compact two-lobe dipole core rotates rigidly, while the faint outer arcs
+trail into a spiral: junk radiation from the imperfect (hydrogenic) seed being
+wound up as it propagates outward --- a pure eigenmode would rotate rigidly at
+all radii.}
+\label{fig:strip}
+\end{figure}
+
+\section{What the movie verifies}
+\begin{enumerate}
+  \item \textbf{Pattern speed.} One rotation per $\approx 21\,M$
+        (quarter-turn per $5\,M$ frame) $\Leftrightarrow$
+        $\omega_R \approx 0.30/M$, consistent with the probe-FFT measurement
+        and the Leaver eigenvalue --- an independent, purely visual check.
+  \item \textbf{Mode identity.} Counterclockwise (prograde) rotation confirms
+        $m=+1$: the $\Pi$ seed of Eq.~(\ref{eq:seed}) selected the
+        superradiant sense.
+  \item \textbf{Seed imperfection, visibly.} The lobes wobble and breathe
+        slightly between frames: the hydrogenic profile is not the exact Kerr
+        eigenfunction, so the true mode beats against small admixtures ---
+        the same contamination identified in the frequency analysis as the
+        dominant short-window systematic on $\omega_R$.
+\end{enumerate}
+
+\section{File manifest}
+\begin{center}\small
+\begin{tabular}{ll}
+\hline
+\code{params\_wR\_test.txt}                     & run configuration ($\alpha=0.3$, $a=0.9$) \\
+\code{run\_wRtest.sbatch}                       & SLURM script (1 node, 32 MPI ranks) \\
+\code{hdf5\_wRtest/wRtestp\_*.3d.hdf5}          & 48 AMR snapshots, every $5\,M$ \\
+\code{data\_wRtest/phi\_probe.dat}              & $\phi(t)$ at the cloud peak (for $\omega_R$) \\
+\code{viz/cloud\_movie.py}                      & rendering script (yt $\to$ frames $\to$ GIF) \\
+\code{linear\_rates/cloud\_a030.gif}            & the animation (48 frames, 10 fps) \\
+\code{linear\_rates/cloud\_a030\_strip.png}     & filmstrip (close-up framing) \\
+\code{linear\_rates/cloud\_a030\_wide.gif}       & animation, wide framing ($\pm60\,M$) \\
+\code{linear\_rates/cloud\_a030\_wide\_strip.png} & filmstrip, Fig.~\ref{fig:strip} \\
+\code{linear\_rates/leaver.py}                  & continued-fraction reference $\omega(\alpha,a)$ \\
+\code{linear\_rates/PROGRESS.md}                & running status of the wider project \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{Dolan2007}
+S.~R.~Dolan,
+\emph{Instability of the massive Klein--Gordon field on the Kerr spacetime},
+Phys.\ Rev.\ D \textbf{76}, 084001 (2007), arXiv:0705.2880.
+\end{thebibliography}
+
+\end{document}

@@ -6,7 +6,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=32          # full lr6 node (32 cores) for faster turnaround
 #SBATCH --cpus-per-task=1
-#SBATCH --time=01:00:00      # headroom; expect ~20-35 min
+#SBATCH --time=02:00:00      # max_level=5 is ~4x slower; expect ~70 min for 200 M
 #SBATCH --output=run_%j.out
 #SBATCH --error=run_%j.err
 

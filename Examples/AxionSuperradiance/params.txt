@@ -67,7 +67,7 @@ N_full = 64
 L_full = 128
 
 # Maximum number of times you can regrid above coarsest level
-max_level = 3 # There are (max_level+1) grids, so min is zero
+max_level = 5 # finer levels around the BH to resolve the near-extremal horizon
 
 # Frequency of regridding at each level and thresholds on the tagging
 # Need one for each level except the top one, ie max_level items
