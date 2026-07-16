@@ -32,10 +32,14 @@ def main():
     t, phi = t[mask], phi[mask]
 
     # --- FFT estimate of omega_R (robust, used as fit seed) ---
+    # Zero-pad heavily: without padding the peak is quantized to the raw bin
+    # grid 2*pi/T (~0.03 for a 200 M run), which once misled a validation by
+    # landing a bin fortuitously close to the reference value.
     dt = np.median(np.diff(t))
     phi_dm = phi - phi.mean()
-    freqs = 2 * np.pi * np.fft.rfftfreq(len(phi_dm), d=dt)  # angular frequency
-    spectrum = np.abs(np.fft.rfft(phi_dm * np.hanning(len(phi_dm))))
+    npad = 32 * len(phi_dm)
+    freqs = 2 * np.pi * np.fft.rfftfreq(npad, d=dt)  # angular frequency
+    spectrum = np.abs(np.fft.rfft(phi_dm * np.hanning(len(phi_dm)), n=npad))
     omega_fft = freqs[np.argmax(spectrum)]
 
     # --- nonlinear fit to a growing/decaying sinusoid ---
