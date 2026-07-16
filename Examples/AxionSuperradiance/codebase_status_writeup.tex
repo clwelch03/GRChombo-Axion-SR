@@ -1,0 +1,329 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\commit}[1]{\texttt{\small #1}}
+\newcommand{\ket}[1]{|#1\rangle}
+
+\title{GRChombo-Axion-SR: codebase status and commit guide\\
+       \large the six commits of July 16, 2026, and the two research strands they capture}
+\author{Catherine Welch \and Claude (Anthropic)}
+\date{July 16, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document is a guided tour of the repository
+\code{clwelch03/GRChombo-Axion-SR} as of July 16, 2026, organized around the
+six commits that captured roughly three weeks of accumulated work. The work
+falls into two strands. \textbf{Strand A (critical path)} is the end-to-end
+reproduction of Roy et al.~\cite{Roy2025} (arXiv:2510.17967): a semi-analytic
+scalar-dephasing waveform model with a Bayesian parameter-estimation pipeline
+(complete through mock injection--recovery), plus the new
+\code{BinaryBHScalar} GRChombo example that will supply the missing
+numerical-relativity validation. \textbf{Strand B (exploratory, ``Project
+1.2A'')} extracts the linear superradiant frequencies $(\omega_R,\omega_I)$
+of a scalar bound state around a single Kerr black hole in full $3{+}1$D and
+benchmarks them against Leaver continued-fraction theory --- $\omega_R$ is
+currently validated to $\sim\!2\%$, with the residual systematic under active
+investigation. For each commit we record what changed, why, and where to pick
+the thread back up.
+\end{abstract}
+
+\tableofcontents
+
+\section{Orientation: the two strands}
+
+\subsection{Strand A --- reproducing arXiv:2510.17967}
+The paper's physics in one line: a light scalar field forms a dense cloud
+around a black-hole binary; during inspiral the binary \emph{ionizes} the
+cloud, draining orbital angular momentum, accelerating the chirp, and leaving
+a measurable dephasing in the gravitational wave, with tentative evidence
+reported in GW190728. Reproducing it requires (i) the semi-analytic waveform
+model and inference pipeline (commit \ref{sec:waveform}) and (ii) a
+BBH-inside-a-scalar-cloud NR simulation for faithful validation (commit
+\ref{sec:bbhscalar}). Layer-by-layer status lives in
+\code{waveform/PROGRESS.md}.
+
+\subsection{Strand B --- Project 1.2A, single-BH linear rates}
+An advisor-suggested side strand: measure the linear superradiant frequencies
+of the fastest-growing scalar bound state ($n{=}2$, $\ell{=}m{=}1$) around a
+single Kerr BH in full $3{+}1$D, and benchmark against the continued-fraction
+(Leaver/Dolan~\cite{Dolan2007}) values across the $(\alpha, a)$ plane. Full
+$3{+}1$D scalar growth rates have not been published (only vector fields, or
+reduced-dimensional scalar evolutions), so this is genuinely novel and it
+calibrates the linear input of the wider semi-analytic program. Commits
+\ref{sec:initialdata}--\ref{sec:linearrates} belong to this strand; running
+status lives in \code{linear\_rates/PROGRESS.md}.
+
+\subsection{Repository map}
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+\code{Source/}                                  & upstream GRChombo (unmodified) \\
+\code{env/lawrencium.sh}                        & module loads + env vars (LBNL Lawrencium) \\
+\code{Examples/AxionSuperradiance/}             & single-BH superradiance example (Strand B) \\
+\quad\code{linear\_rates/}                      & Leaver solver, benchmark grid, sweep analysis \\
+\quad\code{waveform/}                           & Strand A waveform model + PE pipeline (Python) \\
+\quad\code{viz/}                                & plotting: slices, movies, frequency extraction \\
+\quad\code{PROJECT\_1.2*.md, NR\_BBH\_SCOPING.md} & scoping documents \\
+\code{Examples/BinaryBHScalar/}                 & BBH-in-scalar-cloud example (Strand A) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{\commit{bc15929} --- chore: ignore Python, LaTeX, and analysis artifacts}
+Housekeeping. The repository's \code{.gitignore} already excluded GRChombo
+run products (\code{hdf5/}, \code{pout/}, \code{*.dat}, executables), but the
+Python analysis work introduced new artifact classes. Now also ignored:
+\code{\_\_pycache\_\_/}, \code{bilby}'s $\sim$2.7\,MB
+distance-marginalization \code{.npz} cache, the multi-megabyte cloud-movie
+GIFs, \LaTeX{} \code{.aux} files, and the \code{pe\_out*/} directories of
+\code{dynesty} pickles and checkpoints ($\sim$13\,MB per PE run, fully
+regenerable by re-running the sampler). Only source, parameter files,
+documentation, and small result figures are committed.
+
+\section{\commit{d2c385d} --- feat(axion): superpose circular eigenmodes
+$\ket{211}$, $\ket{322}$, $\ket{433}$}
+\label{sec:initialdata}
+
+\code{InitialAxionData.hpp} previously seeded a single hydrogenic
+$\ket{211}$ cloud. It now seeds a superposition of the three
+\emph{maximal-$m$ circular} states $\ket{n,\ell,\ell}$ with $n=\ell+1$ ---
+exactly the modes superradiance populates fastest at each $\ell$. In the
+hydrogenic limit,
+\begin{equation}
+  \psi_{n\ell\ell} \;\sim\; (x+iy)^{\ell}\, e^{-r/(n a_0)},
+  \qquad
+  \omega_\ell \;=\; \mu\!\left(1 - \frac{\alpha^2}{2n^2}\right),
+  \qquad
+  a_0 = \frac{1}{M\mu^2} = \frac{M}{\alpha^2},
+\end{equation}
+with $\phi = \mathrm{Re}\big[\sum_\ell A_\ell \psi_\ell\big]$ and
+$\Pi = \sum_\ell A_\ell\, \omega_\ell\, \mathrm{Im}[\psi_\ell]$. Each mode
+rotates prograde at its own frequency, so a multi-mode cloud beats at the
+difference frequencies --- the multiply-occupied ``gravitational molecule.''
+
+\code{SimulationParameters.hpp} exposes per-mode amplitudes
+\code{scalar\_amplitude\_211/322/433}. Backwards compatibility is preserved:
+the legacy \code{scalar\_amplitude} still sets $\ket{211}$ and the higher
+modes default to zero, so all pre-existing parameter files behave
+identically. The domain-size sanity warning now scales with the largest
+occupied mode's density peak, $r_{\rm peak} \sim n^2 a_0$.
+
+\section{\commit{ffd343f} --- fix(viz): zero-pad the FFT in
+\code{extract\_frequency.py}}
+\label{sec:fftfix}
+
+A small diff carrying an important lesson. The raw FFT of a $\sim$190\,$M$
+probe time series has angular-frequency bins of width
+$2\pi/T \approx 0.033/M$, and the $\alpha{=}0.3$ validation run's spectral
+peak landed on a bin \emph{fortuitously close} to the Leaver reference ---
+producing a spurious ``$+0.45\%$ agreement'' claim. With $32\times$
+zero-padding (on top of the existing Hann window) the FFT peak
+($0.28936$) agrees with the independent damped-cosine fit ($0.28893$),
+revealing the honest answer:
+\begin{equation}
+  \omega_R^{\rm NR} = 0.2894/M
+  \quad\text{vs.}\quad
+  \omega_R^{\rm Leaver} = 0.29630/M
+  \qquad (-2.3\%),
+\end{equation}
+a real systematic now being chased by the discriminating runs of
+Section~\ref{sec:linearrates}. Moral: never trust an unpadded FFT peak to
+better than its bin width.
+
+\section{\commit{df6852a} --- feat(axion): Project 1.2A linear-rates campaign}
+\label{sec:linearrates}
+
+The largest commit: the full Strand-B campaign. Contents, grouped:
+
+\subsection{Scoping}
+\code{PROJECT\_1.2\_SCOPING.md} frames the wider Project 1.2 (NR calibration
+of three semi-analytic inputs: linear rates, tidal disruption,
+self-interaction level mixing); \code{PROJECT\_1.2A\_LINEAR\_RATES.md} scopes
+deliverable~\#1, the single-BH $(\omega_R,\omega_I)$ benchmark.
+
+\subsection{Theory reference}
+\code{linear\_rates/leaver.py} implements the Leaver continued-fraction
+method for Kerr massive-scalar quasi-bound states as formulated by
+Dolan~\cite{Dolan2007}, in arbitrary precision (\code{mpmath}), with a
+\code{--validate} suite: hydrogenic limit to $<0.02\%$, superradiant
+sign-flip at $\omega_R = m\Omega_H$, Detweiler small-$\alpha$ slope, and
+Dolan's peak growth rate $\omega_I = 1.5\times10^{-7}/M$ at $a=0.99$,
+$\alpha\approx0.42$ --- all reproduced. (Implementation gotcha, recorded so
+it is not relearned: the Muller root-finder must be seeded with three
+tightly-clustered points or it wanders to spurious roots.)
+\code{reference\_grid.py} $\to$ \code{reference\_grid.csv} tabulates the
+benchmark targets over $a \in \{0.7, 0.9, 0.99\}$,
+$\alpha \in [0.20, 0.50]$.
+
+\subsection{The NR sweep and the $-2.3\%$ investigation}
+Parameter files \code{params\_wR\_a90\_a\{20..50\}.txt} sweep spin at fixed
+$\alpha$; \code{params\_wR\_long.txt} ($t=2000\,M$: resolves contamination
+beats and gauge settling) and \code{params\_wR\_hires.txt}
+(\code{max\_level}${}=6$: tests numerical dispersion, which at 4th order
+should shrink the deficit $\sim$16$\times$) are the discriminating runs for
+the $-2.3\%$ deficit. \code{sweep\_analysis.py} turns completed runs into an
+NR-vs-Leaver table and figure in one command; \code{validation\_viz.py}
+$\to$ \code{validation\_wR\_a030.png} visualizes both pipelines side by side.
+
+A key diagnostic landed the same day:
+\code{leaver\_eigenfunction.py} reconstructs the \emph{true} radial
+eigenfunction from the Leaver series (coefficient ratios via the stable
+continued-fraction formula --- forward recurrence would admix the dominant
+solution) and finds the overlap with the hydrogenic seed to be
+$|\langle \mathrm{hyd} | \mathrm{true} \rangle|^2 = 0.990$: the seed injects
+$\sim$1\% norm contamination, quantitatively consistent with both the movie's
+lobe wobble and the $\pm1\%$ window-to-window wander of the measured
+$\omega_R$. The clean later fix is to seed the true profile directly.
+
+\subsection{Visualization and configuration}
+\code{viz/cloud\_movie.py} renders equatorial-slice movies of the rotating
+cloud (the pipeline documented in \code{cloud\_movie\_writeup.tex}, committed
+here alongside its filmstrip figures); the observed pattern period
+$2\pi/\omega_R \approx 21\,M$ and prograde sense independently confirm the
+mode identity. Finally, the default \code{params.txt} gained
+\code{max\_level} $3 \to 5$ to resolve near-extremal horizons, with matching
+sbatch wall time.
+
+\subsection{Where to resume}
+\code{linear\_rates/PROGRESS.md} tracks the in-flight jobs (the six sweep
+points plus the two discriminating runs) and the not-yet-started Milestone~2:
+$\omega_I$ via horizon energy flux, $\omega_I = F_H / (2E_{\rm cloud})$,
+since amplitude growth (e-fold $\sim 7\times10^6\,M$) is unobservable
+directly.
+
+\section{\commit{3078e72} --- feat: \code{BinaryBHScalar} example}
+\label{sec:bbhscalar}
+
+The missing NR ingredient for Strand A: an equal-mass BBH
+inspiral--merger evolving \emph{inside} a scalar cloud, with Weyl$_4$
+waveform extraction --- the simulation behind Fig.~1 of the paper.
+Architecturally (scoped in \code{NR\_BBH\_SCOPING.md}) it is a fusion of two
+existing examples:
+\begin{itemize}
+  \item from \code{AxionSuperradiance}: the scalar-matter CCZ4 evolution
+        (\code{MatterCCZ4RHS<ScalarField>}, moving-puncture gauge), matter
+        constraints, diagnostics;
+  \item from \code{BinaryBH}: TwoPunctures constraint-solved binary initial
+        data, puncture tracking, chi/puncture AMR tagging, and
+        \code{Weyl4}/\code{WeylExtraction};
+\end{itemize}
+with \code{BinaryBHScalarLevel.cpp} as the fusion point. The example ships
+smoke/cloud/inspiral/benchmark/production parameter files and sbatch scripts.
+Two operational results worth remembering:
+\begin{enumerate}
+  \item \textbf{Benchmark verdict:} \code{max\_level}${}=7$ runs at
+        31.8\,$M$/hr (viable); \code{max\_level}${}=8$ at 2.2\,$M$/hr (not).
+        Production uses 7. The original slowdown was traced to extraction
+        tagging refining a solid ball rather than a shell.
+  \item \textbf{Build environment:} \code{env/lawrencium.sh} now loads
+        \code{gsl/2.7.1} and exports \code{TWOPUNCTURES\_SOURCE} (pointing at
+        the separately cloned \code{GRTLCollaboration/TwoPunctures}) plus GSL
+        header/library paths, which is what lets this example compile and
+        link.
+\end{enumerate}
+
+\section{\commit{70244de} --- feat(waveform): scalar-dephasing waveform model
+and PE pipeline}
+\label{sec:waveform}
+
+The semi-analytic half of Strand A, complete through Stage~3 (of four).
+All code in \code{Examples/AxionSuperradiance/waveform/}; NumPy/SciPy for
+Stage~1 (\code{grviz} env), LALSuite + Bilby for Stages 2--4 (\code{gwenv}).
+
+\subsection{Stage 1 --- dynamics}
+\code{scalar\_inspiral.py}: the ionization coefficient $I(v,\alpha,q)$
+(paper Eq.~6, $\ell \le 4$), the scalar torque contribution to $\dot v$
+(Eq.~2), and the inspiral integrator. \code{demo\_chirp.py} reproduces the
+Fig.-1-style accelerated chirp; the $\beta$-scaling matches the paper
+(0.0365 vs.\ quoted $\sim$0.04).
+
+\subsection{Stage 2 --- waveform}
+\code{scalar\_phase.py} computes the stationary-phase-approximation
+dephasing $\Delta\Psi_{22}(f)$; the fast \emph{perturbative} (linear-in-$\rho$)
+quadrature runs in $\sim$0.3\,ms and agrees with the exact ODE-difference
+version to $<0.1\%$ --- this speed is what makes parameter estimation
+tractable. \code{scalar\_waveform.py} grafts $\Delta\Psi_{22}$ onto
+IMRPhenomX baselines: \code{IMRPhenomXP\_Scalar} (dominant mode) and
+\code{IMRPhenomXPHM\_Scalar} (higher modes + precession; the per-mode graft
+is approximated by the (2,2) correction because LAL's per-mode interface
+heap-corrupts under repeated PE calls). Validation scripts confirm
+$\rho=0$ reproduces the baseline bit-exactly.
+
+\subsection{Stage 3 --- mock injection--recovery (the headline so far)}
+\code{inject\_recover.py} injects an \code{IMRPhenomXP\_Scalar} signal
+(equal-mass $60\,M_\odot$, $\alpha=0.43$,
+$\rho_\phi = 3\times10^6\,\mathrm{g/cm^3}$, SNR 38) into a zero-noise H1/L1
+network and recovers with both models:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & vacuum & scalar & injected \\
+\midrule
+chirp mass $[M_\odot]$ & 22.9 & 26.11 & 26.12 \\
+mass ratio             & 0.44 & $\sim$1.0 & 1.0 \\
+$\rho_\phi$ [g/cm$^3$] & --- & $\sim 3\times10^6$ & $3\times10^6$ \\
+$\ln B$ (scalar vs.\ vacuum) & \multicolumn{3}{c}{$\approx 471$} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The vacuum model is badly biased; the scalar model recovers the truth ---
+the paper's Fig.-2 logic reproduced, including the physics finding that
+$\alpha$ and $\rho_\phi$ are individually degenerate while their combination
+is well measured (matching the paper's ``$\alpha$ is not well measurable'').
+
+\subsection{What remains}
+Stage 4: real GW190728 strain from GWOSC, LVK-matched priors plus the
+superradiance timescale priors (paper Eqs.~9--10) that yield the headline
+$\ln B \approx 3.5$; and replacing the mock validation with the real
+\code{BinaryBHScalar} run of Section~\ref{sec:bbhscalar}.
+\code{waveform/PROGRESS.md} records the practical sampler lessons
+(perturbative dephasing essential; the $\alpha$--$\rho_\phi$ degeneracy tanks
+sampling efficiency to $\sim$0.3\%, so Stage 4 must run as a multi-core
+Slurm job; dynesty checkpointing).
+
+\section{Summary}
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+commit & strand & one line \\
+\midrule
+\commit{bc15929} & --- & ignore Python/\LaTeX/PE artifacts \\
+\commit{d2c385d} & B & multi-mode $\ket{211}{+}\ket{322}{+}\ket{433}$ initial data \\
+\commit{ffd343f} & B & FFT zero-padding fix (the $+0.45\%$ mirage) \\
+\commit{df6852a} & B & 1.2A campaign: Leaver solver, sweep, eigenfunction, movies \\
+\commit{3078e72} & A & \code{BinaryBHScalar} example + TwoPunctures env \\
+\commit{70244de} & A & waveform model + PE pipeline ($\ln B \approx 471$ mock) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\textbf{State of play.} Strand A: waveform pipeline done through mock PE;
+NR production configuration decided (\code{max\_level}${}=7$); Stage 4
+(real data) is next. Strand B: $\omega_R$ validated to $\sim$2\% with the
+deficit's suspects isolated (seed contamination $\sim$1\%, gauge settling,
+resolution) and discriminating runs in flight; $\omega_I$ via horizon flux
+is the next milestone. The living status documents are
+\code{linear\_rates/PROGRESS.md} and \code{waveform/PROGRESS.md}.
+
+\begin{thebibliography}{9}
+\bibitem{Roy2025}
+S.~Roy, R.~Vicente, J.~C.~Aurrekoetxea, K.~Clough and P.~G.~Ferreira,
+\emph{Scalar fields around black hole binaries in LIGO-Virgo-KAGRA},
+arXiv:2510.17967.
+\bibitem{Dolan2007}
+S.~R.~Dolan,
+\emph{Instability of the massive Klein--Gordon field on the Kerr spacetime},
+Phys.\ Rev.\ D \textbf{76}, 084001 (2007), arXiv:0705.2880.
+\end{thebibliography}
+
+\end{document}

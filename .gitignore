@@ -35,7 +35,8 @@ __pycache__/
 # Analysis / postprocessing artifacts (regenerable from scripts + data)
 *.gif
 *.aux
-cloud_movie_writeup.pdf
+*.toc
+*_writeup.pdf
 pe_out*/
 
 # Documentation
