@@ -2,7 +2,7 @@
 
 **Read this first, then `PROGRESS.md` for the detailed chronological log.** This is
 the orientation doc for picking up the work; PROGRESS.md is the running record of
-every run and result. Last updated 2026-07-17.
+every run and result. Last updated 2026-07-24.
 
 ---
 
@@ -68,7 +68,8 @@ Examples in `<scratchpad>/watch_*.sh`.
   radial profile R(r) from the Leaver series (coefficients via stable CF-ratio,
   NOT forward recurrence). At alpha=0.3,a=0.9: overlap^2(hydrogenic|true)=0.990,
   i.e. the hydrogenic seed injects ~1% norm (~10% amplitude) contamination.
-  THIS IS THE KEY INPUT FOR THE NEXT TASK (§5).
+  `--dump-table` writes the table the C++ eigenmode seed reads. (At alpha=0.15
+  the overlap is 0.9999 — hydro is essentially exact at low alpha.)
 - **omega_I flux machinery** — `CloudEnergyDiagnostics.hpp` (conserved energy
   density c_rhoE + radial flux density c_fluxE) + `FluxExtraction.hpp` (sphere
   integrals) wired into `AxionSuperradianceLevel::specificPostTimeStep`. Writes
@@ -80,83 +81,84 @@ Examples in `<scratchpad>/watch_*.sh`.
   |211> dipole, confirms pattern period & prograde m=+1 visually. Products in
   linear_rates/: cloud_a030*, cloud_a035_wide*, longrun_snapshots.png.
 - **Movie writeup** `cloud_movie_writeup.tex` (compile-ready LaTeX).
+- **Eigenmode seed** `../EigenmodeAxionData.hpp` + `leaver_eigenfunction.py
+  --dump-table` (+ param `use_eigenmode_seed`, hydrogenic stays the default
+  fallback). Tabulates the true complex Leaver R(r), maps r_code->r_BL with the
+  KerrBH semi-isotropic formula, interpolates. Energy-normalized to the
+  hydrogenic seed so A/B runs carry the same cloud energy. GOTCHA: table lookup
+  cannot vectorise -> compute takes Cell<double>, MUST be looped with
+  disable_simd() (TwoPunctures pattern).
+- **Mode-projection estimator** `../viz/mode_project.py` — THE fix for the
+  beat-limited omega_R. c(t)=int phi Psi* dV / int|Psi|^2, Psi=R(r_BL)/r (x+iy).
+  Radial overtones are ORTHOGONAL to the fundamental so they drop out; a single
+  point probe and angular Y_lm filtering both fail at this. Flattens the modal
+  amplitude from the probe's 3.3x beat swing to ~1.1x. Needs plot files, so
+  ENABLE PLOTS (sparse, every ~25 M is plenty) on any run you want to project.
+- **Fixed-background mode** param `evolve_metric = 0` — zeroes the RHS of all
+  CCZ4 vars, freezing metric+gauge at analytic Kerr so only phi,Pi evolve.
+  Removes gauge dynamics, geometry drift AND backreaction at once. Verified
+  frozen (chi identical to 10 dp over the run).
+- **MILESTONE 1 (omega_R vs Leaver) DONE** — validated to **-0.04%** at
+  alpha=0.3, a=0.9, A=3e-4 (see §4).
 
 ---
 
-## 4. The two HONEST findings (don't re-learn these the hard way)
+## 4. The HONEST findings (don't re-learn these the hard way)
 
-1. **omega_R measurement is BEAT-LIMITED, not just window-limited.** The 1%
-   contamination beats against the true mode with T_beat ~ 1950 M ~ the whole
-   run. A single-point-probe FFT therefore wanders +-2-3% vs Leaver and does NOT
-   converge by running longer (even t=2000 = ~1 beat). Earlier "converging to
-   Leaver" claims were beat-phase coincidences — CORRECTED in PROGRESS.md.
-   Resolution IS converged (ml=5 vs ml=6 hires twin agree to 0.09pp), so this is
-   pure measurement systematic. COROLLARY: the Milestone-1 sweep "<=0.4% at
-   large alpha" is NOT safe (single short windows, possibly beat coincidences) —
-   the omega_R deliverable must be redone with the eigenmode seed.
-2. **The cloud numerically dissipates ~2.6e-4/M** (bulk envelope, ~40% over
-   2000 M) from KO dissipation of the marginally-resolved fat hydrogenic tail +
-   contamination shedding. This is ~10^4x the superradiant rate, so omega_I can
-   NEVER come from bulk energy change — the local horizon-flux method is
-   mandatory (as designed). Another vote for the compact eigenmode seed.
+**RESOLVED: the long-standing ~-2.5% omega_R deficit was CLOUD BACKREACTION.**
+Not seed contamination, not gauge settling, not the box, not resolution.
 
-Both findings pointed to ONE hoped-for fix: seed the true Leaver eigenfunction.
-
-**UPDATE 2026-07-17 — that hope was only PARTLY right (see PROGRESS.md
-"Eigenmode seed IMPLEMENTED + validated").** The eigenmode seed is now built and
-validated. It REDUCED the envelope beat (factor ~7 -> ~3.3) but left BOTH
-headline numbers essentially unchanged: omega_R still -2.5% vs Leaver, and it is
-RADIUS-INDEPENDENT (measured at r=15..55 from the plot files) -> the deficit is
-NOT the seed contamination and NOT local gauge redshift. Inner flux still net
-inward ~-5e-6 (the early +flux was a gauge transient). So finding #1's "1%
-contamination beat" is real but sub-dominant; the true wall is a
-radius/seed-independent systematic. Two surviving suspects, both to be tested
-next: (A) GLOBAL gauge/slicing time-settling -> a long run (t~2000); (B)
-finite-box/BC confinement -> an L=256 run. THE omega_R/omega_I DELIVERABLES ARE
-BLOCKED ON DISCRIMINATING (A) vs (B), not on the seed.
+1. **A=1e-3 is NOT a test field.** At alpha=0.3 the standard amplitude gives
+   E_cloud~1.1 and **M_cloud/M ~ 0.16** (inferred from the chi drift at r=20,
+   0.9240->0.9391). The cloud's own self-gravity shifts omega_R by ~-1.6%. That
+   is why the deficit was seed-independent (same amplitude => same cloud mass in
+   every run), radius-independent (a global geometry change) and immune to the
+   eigenmode seed. **Use A ~ 3e-4 or smaller for any test-field benchmark.**
+   Confirmed two independent ways: freezing the metric removes backreaction BY
+   CONSTRUCTION (+0.61%); lowering A removes it PHYSICALLY (-0.04% at A=3e-4).
+   A third observable agrees: dissipation falls -8.3e-4 -> ~-3e-4 as A drops.
+2. **omega_R measurement WAS beat-limited — now solved by mode projection.** The
+   ~1% seed contamination really does beat (T_beat~1950 M) and a single-point
+   probe wanders +-2-3% and does NOT converge by running longer. This is real but
+   was only ~0.9pp of the old -2.5%. `viz/mode_project.py` removes it outright.
+   COROLLARY: **the Milestone-1 omega_R(alpha) sweep table is SUPERSEDED** — it
+   was single-window probe values at A=1e-3, so it carries BOTH systematics.
+   Redo it at A~3e-4 with mode projection.
+3. **omega_I is a SEPARATE, still-open problem.** The inner flux did NOT clean up
+   on a fixed background (-4.5e-6 vs -5.6e-6 evolving), so it is neither gauge
+   nor backreaction — it is near-horizon numerics. omega_R and omega_I do NOT
+   share a cause. Bulk energy change can never give omega_I (numerical
+   dissipation is ~10^4x the true rate), so the local horizon-flux method stays
+   mandatory.
+4. **Methodological lesson: we narrowed the candidate list too early, twice.**
+   First everything was blamed on seed contamination; then on local gauge
+   redshift; and once "E_cloud can't be physical mass because the code didn't
+   crash" (wrong — that run had destroyed the mode). Enumerate the full space
+   (gauge, box, dispersion, background drift, backreaction, transient,
+   conventions) and test, rather than asserting a dichotomy.
 
 ---
 
-## 5. DONE — eigenmode seed (implementation complete; see PROGRESS.md for the
-## validation finding). Original task spec kept below for reference.
+## 5. THE IMMEDIATE NEXT TASKS
 
-Replace the hydrogenic radial profile in `InitialAxionData.hpp` with the true
-complex Leaver R(r). Field formulas (real scalar, circular m=+1 state; current
-hydrogenic code is the special case R real):
-```
-phi(t=0) = (1/r) [ Re R(r) * x  -  Im R(r) * y ]
-Pi (t=0) = (omega/r) [ Im R(r) * x  +  Re R(r) * y ]
-```
-
-**Recommended approach: tabulate + interpolate** (porting the mpmath series to
-C++ is not worth it):
-1. Extend `leaver_eigenfunction.py` to dump a table `(r_BL, Re R, Im R)` over
-   r_BL in ~[r+, box], normalized so max|R| matches desired amplitude A.
-2. In `InitialAxionData`, read the table, and for each cell interpolate R at the
-   cell's Boyer-Lindquist radius, then apply the formulas above.
-3. **COORDINATE MAP (the one real subtlety).** Leaver R(r) is in Boyer-Lindquist
-   radius; the code's `KerrBH` metric is in SEMI-ISOTROPIC coords (Liu-Etienne-
-   Shapiro / Kerr-Schild, per Source/InitialConditions/BlackHoles/KerrBH.impl.hpp).
-   The map used there (verified in that file, line ~134):
-       r_BL = r_code * (1 + 0.25 * r_plus / r_code)^2 ,   r_plus = M + sqrt(M^2 - a^2)
-   So in InitialAxionData compute r_code = cell radius, convert to r_BL with this
-   formula, look up R(r_BL). (At the cloud, r~22M, r_BL-r_code ~ 1M ~ few % — it
-   MATTERS at the precision we care about, so do not skip it.) The near-horizon
-   phase factors of R are irrelevant since the cloud lives at r>>r+.
-4. Keep the hydrogenic path as a fallback (param switch, e.g.
-   `use_eigenmode_seed`), so we can A/B.
-
-**Validation (single alpha=0.3, a=0.9 rerun, cheap):**
-- probe amplitude envelope should be ~STEADY (no factor-7 beat) and single-tone;
-- omega_R should pin to Leaver 0.29630 to <~0.3% and be window-independent;
-- inner-sphere flux F(r~2.5) time-average should flip to POSITIVE ~+3e-8
-  (superradiant) instead of the -3e-6 contamination absorption we saw.
-If those pass, re-do the omega_R (alpha) sweep with the eigenmode seed -> the
-real Milestone-1 deliverable, then move to the omega_I (alpha,a) sweep
-(Milestone 3).
-
-Reference numbers: Leaver omega_R(0.3,0.9)=0.296295; Omega_H(a=0.9)=0.3134;
-superradiant band a=0.9 is alpha<=0.30. a0=1/alpha^2=11.1M, cloud peak 2a0=22M.
+1. **Redo the omega_R(alpha) sweep at A~3e-4** with the eigenmode seed and mode
+   projection (plots ON). The existing table in PROGRESS.md is backreaction- and
+   beat-contaminated and must not be quoted. This is the real Milestone-1
+   deliverable. Then extend it: LOW alpha (hydrogenic overlap 0.9999 at
+   alpha=0.15, so hydro is essentially exact there -> NR and hydro should agree,
+   proving any high-alpha gap is real) and HIGH alpha ~0.5-0.6 (where hydro
+   fails on frequency: hydro-minus-Leaver is +0.11% at 0.3, +0.40% at 0.4,
+   +1.29% at 0.5). NB alpha=0.15 needs L=256 (cloud peak 2a0=89 M) and the
+   amplitude rescaled for equal cloud mass.
+2. **omega_I / near-horizon flux** (§4.3). Suspects: the r=2.5 extraction sphere
+   is too close / under-resolved, KO dissipation feeding the horizon, or the
+   large ingoing-vs-outgoing cancellation being unresolvable there. Try several
+   extraction radii, higher resolution near the horizon, and a low-amplitude
+   fixed-background run where d/dt is genuinely Killing.
+3. Optional: the residual **+0.6% on fixed background** (its frozen gauge is not
+   quite the stationary slicing) and the ~+-0.2% measurement floor (window
+   length, plot cadence, dispersion). Both sub-1%; only worth chasing if the
+   sweep needs better than 0.2%.
 
 ---
 
@@ -188,6 +190,12 @@ is the focus.
 | `longrun_snapshots.png` | cloud over t=0..2000 (visualizes the beat) |
 | `cloud_movie_writeup.tex` | LaTeX methods doc for the movies |
 | `../CloudEnergyDiagnostics.hpp`, `../FluxExtraction.hpp` | omega_I flux machinery |
+| `../EigenmodeAxionData.hpp` | true-Leaver-eigenmode seed (`use_eigenmode_seed`) |
+| `eigenmode_a030_a90.tab`, `eigenmode_a015_a90.tab` | tabulated R(r) for the seed |
+| `../viz/mode_project.py` | **beat-free omega_R** via eigenmode projection |
+| `eigenmode_validation_a030.png` | eigenmode-seed validation figure |
+| `../params_amp_*.txt` | amplitude sweep A=1e-4..1.6e-2 (backreaction) |
+| `../params_wR_eigfix.txt` | fixed-background run (`evolve_metric = 0`) |
 | `../InitialAxionData.hpp` | seed (hydrogenic now; EDIT THIS for eigenmode) |
 | `../AxionSuperradianceLevel.cpp` | level: seeding, probe, flux diagnostics |
 | `../params_wR_*.txt` | run configs (test/sweep/long/hires/movie/flux) |

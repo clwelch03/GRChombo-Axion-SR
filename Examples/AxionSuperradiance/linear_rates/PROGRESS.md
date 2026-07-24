@@ -121,6 +121,12 @@ All 6 sweep jobs + validation point analyzed (`sweep_analysis.py` ->
 | 0.45 | 0.43596 | 0.43546 | +0.1% |
 | 0.50 | 0.48015 | 0.47820 | +0.4% |
 
+>>> **WARNING (2026-07-24): THIS ENTIRE TABLE IS SUPERSEDED.** It was run at
+>>> A=1e-3, where the cloud carries M_cloud/M ~ 0.16 and backreaction shifts
+>>> omega_R by ~-1.6% on its own; the points are also single-window
+>>> single-point-probe values, so they carry the beat systematic too. Redo the
+>>> sweep at A~3e-4 with mode projection. See "RESOLVED" below.
+
 **Headline: at large alpha (0.40-0.50) NR agrees with Leaver to <=0.4% — and at
 alpha=0.45-0.50 the NR points are close enough to DISCRIMINATE Leaver from
 hydrogenic (which differ by 0.7-1.3% there), siding with Leaver.** (alpha=0.45:
@@ -292,8 +298,34 @@ remaining systematic (box/dispersion), now cleanly isolated; (ii) the inner flux
 did NOT clean up on fixed background (-4.5e-6 vs -5.6e-6 evolving) -> **omega_I's
 problem is genuinely separate**: near-horizon numerics, not gauge, not backreaction.
 
-**Next:** test-field benchmark at A=1e-4, 3e-4 (jobs 24237221/2) -> with A=1e-3
-gives a 3-point A->0 extrapolation to nail omega_R vs Leaver.
+**CONFIRMED (2026-07-24): test-field limit recovers Leaver.** A->0 benchmark,
+alpha=0.3, a=0.9, eigenmode seed, evolving background, mode-projected:
+
+| A | E_cloud | omega_R | vs Leaver | d ln|c|/dt |
+|---|---|---|---|---|
+| 1e-4 | 0.011 | 0.29689 | **+0.20%** | -2.8e-4 |
+| 3e-4 | 0.100 | 0.29619 | **-0.04%** | -3.5e-4 |
+| 1e-3 | 1.12  | 0.29163 | -1.57% | -8.3e-4 |
+| 2e-3 | 4.47  | 0.27025 | -8.79% | -1.0e-2 |
+
+**omega_R agrees with Leaver to -0.04% at A=3e-4** (4 parts in 1e4). The deficit
+scales with cloud mass and vanishes as A->0, exactly as predicted. Two
+independent confirmations of the backreaction diagnosis: freezing the metric
+removes it BY CONSTRUCTION (+0.61%), lowering the amplitude removes it
+PHYSICALLY (-0.04%). Corroborated by a third observable: the dissipation rate
+falls -8.3e-4 -> ~-3e-4 as A drops, converging on the fixed-background -2.7e-4.
+
+**=> MILESTONE 1 (omega_R vs Leaver) IS DONE**, validated at sub-0.1%, and this
+time it is not a beat-phase coincidence (the mode projection is beat-free).
+
+Notes: residual scatter ~+-0.2% (A=1e-4 gives +0.20%, A=3e-4 gives -0.04%) is the
+measurement floor - window length, 5 M plot cadence, dispersion - not physics.
+The fixed-background +0.61% is slightly FURTHER from Leaver than the low-A
+evolving runs, i.e. its frozen gauge is not quite the stationary slicing; both
+are sub-1% and not worth chasing.
+
+**Next:** redo the omega_R(alpha) sweep at A~3e-4 (see the WARNING on the
+Milestone-1 table above - every point there is backreaction-contaminated).
 
 ## Next (not started)
 
