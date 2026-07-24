@@ -82,12 +82,67 @@ def R_of_r(rr, omega, alpha, a, coeffs):
     return pref * s
 
 
+def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path):
+    """Write a uniform-in-r_BL table of the (energy-normalized) complex radial
+    eigenfunction R(r) for the C++ initial-data seed.
+
+    Normalization: the shape is scaled to A=1 so that its radial energy
+        int |R|^2 r^2 dr   (over the tabulated range)
+    equals that of the hydrogenic seed R_hyd = r e^{-r/2a0} at unit amplitude,
+    i.e. int r^4 e^{-r/a0} dr. The C++ side multiplies by the run's
+    scalar_amplitude, so the eigenmode and hydrogenic A/B runs carry the SAME
+    cloud energy (=> comparable E_cloud and flux magnitudes). Frequency and
+    growth RATE are amplitude-independent, so this choice only fixes overall
+    scale / linear-regime headroom.
+
+    File format (whitespace-delimited, '#' lines are comments the reader skips):
+        # human-readable provenance
+        N  r0  dr  omega_R  omega_I  alpha  a
+        ReR[0] ImR[0]
+        ...            (N rows, R at r_BL = r0 + i*dr, energy-normalized, A=1)
+    """
+    rs = np.linspace(r0, rmax, ngrid)
+    dr = rs[1] - rs[0]
+    R = np.array([complex(R_of_r(mp.mpf(x), omega, alpha, a, coeffs))
+                  for x in rs])
+
+    # energy normalization (measure r^2 dr), matched to the hydrogenic seed
+    a0 = 1.0 / alpha**2
+    wgt = rs**2
+    E_true = np.trapezoid(np.abs(R) ** 2 * wgt, rs)          # int |R_raw|^2 r^2 dr
+    E_hyd = np.trapezoid(rs**4 * np.exp(-rs / a0), rs)       # int r^4 e^{-r/a0} dr
+    s0 = np.sqrt(E_hyd / E_true)
+    R = R * s0
+
+    with open(path, "w") as f:
+        f.write(f"# Leaver |211> radial eigenfunction R(r_BL), energy-normalized "
+                f"to hydrogenic seed at A=1\n")
+        f.write(f"# alpha={alpha} a={a} omega_R={omega.real:.10f} "
+                f"omega_I={omega.imag:.6e} r0={r0} rmax={rmax} N={ngrid}\n")
+        f.write(f"# columns: Re_R  Im_R   (uniform grid r_BL = r0 + i*dr)\n")
+        f.write(f"{ngrid} {r0:.10f} {dr:.12f} {omega.real:.10f} "
+                f"{omega.imag:.6e} {alpha:.10f} {a:.10f}\n")
+        for z in R:
+            f.write(f"{z.real:.10e} {z.imag:.10e}\n")
+    print(f"wrote {path}: {ngrid} rows, r_BL in [{r0}, {rmax}], "
+          f"dr={dr:.4f}, norm scale s0={s0:.4e}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--alpha", type=float, default=0.3)
     ap.add_argument("--a", type=float, default=0.9)
     ap.add_argument("--N", type=int, default=800, help="series terms")
     ap.add_argument("--rmax", type=float, default=90.0)
+    ap.add_argument("--dump-table", metavar="PATH", default=None,
+                    help="also write a uniform-r_BL (Re R, Im R) table for the "
+                         "C++ eigenmode seed")
+    ap.add_argument("--table-r0", type=float, default=None,
+                    help="inner r_BL of the table (default: r_plus)")
+    ap.add_argument("--table-rmax", type=float, default=140.0,
+                    help="outer r_BL of the table (should exceed box corner)")
+    ap.add_argument("--table-N", type=int, default=2000,
+                    help="number of grid points in the table")
     args = ap.parse_args()
 
     mp.mp.dps = 25
@@ -102,6 +157,16 @@ def main():
     umax = (args.rmax - rp) / (args.rmax - rmn)
     tail = abs(complex(coeffs[-1])) * umax ** args.N
     print(f"series tail estimate at r={args.rmax}: {tail:.2e} (want <<1)")
+
+    if args.dump_table is not None:
+        table_r0 = args.table_r0 if args.table_r0 is not None else float(rp)
+        # convergence guard at the OUTER table radius (u closest to 1 there)
+        u_end = (args.table_rmax - float(rp)) / (args.table_rmax - float(rmn))
+        tail_end = abs(complex(coeffs[-1])) * u_end ** args.N
+        print(f"series tail estimate at table rmax={args.table_rmax}: "
+              f"{tail_end:.2e} (want <<1)")
+        dump_table(alpha, a, wm, coeffs, table_r0, args.table_rmax,
+                   args.table_N, args.dump_table)
 
     rs = np.linspace(rp + 0.15, args.rmax, 260)
     R = np.array([complex(R_of_r(mp.mpf(x), wm, alpha, a, coeffs)) for x in rs])
