@@ -470,16 +470,28 @@ Milestone-1 table above - every point there is backreaction-contaminated).
 
 ## Next (not started)
 
-- **DISCRIMINATE the -2.5% systematic (A vs B above)** before any more sweeps:
-  the omega_R deliverable is blocked on this, not on the seed. Cheapest: one long
-  eigenmode run (t~2000) AND/OR one L=256 run at alpha=0.3,a=0.9.
-- **Milestone 2 — omega_I via horizon flux (the hard part).** Cannot use amplitude
-  growth (e-fold ~7e6 M). Add a scalar energy-density diagnostic (EMTensor ->
-  AMRReductions for E_cloud) + a near-horizon energy-flux surface integral
-  (SurfaceExtraction); omega_I = F_H/(2 E_cloud). Nail one clean point at
-  alpha~0.42, a=0.9, then sweep. See the plan doc §"ω_I subtlety".
+*omega_R is DONE (validated to -0.04% at A=3e-4; the old -2.5% was backreaction —
+resolved, not open). The remaining work:*
+
+- **Redo the omega_R(alpha) sweep at A~3e-4** with the eigenmode seed + mode
+  projection (plots ON). The existing Milestone-1 table is superseded
+  (backreaction + beat). Then extend to LOW alpha (0.15, where hydro overlap is
+  0.9999 so hydro is essentially exact -> NR should match) and HIGH alpha
+  (~0.5-0.6, where hydro fails on frequency). NB alpha=0.15 needs L=256 (cloud
+  peak 2a0=89 M) with the amplitude rescaled for equal cloud mass.
+- **Milestone 2 — omega_I via horizon flux (STILL OPEN, now the main blocker).**
+  The machinery is already built (`CloudEnergyDiagnostics.hpp`,
+  `FluxExtraction.hpp`, wired in `specificPostTimeStep`; omega_I = F(r_in)/2E).
+  The problem is the measurement: the inner flux sits at ~-5e-6 (net INWARD)
+  vs the superradiant target +1.5e-8, and it does NOT clean up on a fixed
+  background, so this is near-horizon NUMERICS, not gauge or backreaction.
+  Leads to try: multiple extraction radii (the r=2.5 sphere may be too close /
+  under-resolved); higher near-horizon resolution; a low-amplitude
+  (A~3e-4) fixed-background run where d/dt is genuinely Killing so the flux
+  identity is exact; and check whether KO dissipation is feeding the horizon.
+  Nail one clean point at alpha~0.42, a=0.9 (peak superradiance), then sweep.
 - **Milestone 3 — full (alpha,a) omega_I sweep** -> NR-vs-Leaver benchmark table +
-  validity map.
+  validity map. Blocked on Milestone 2.
 
 ## File map (`linear_rates/`)
 - `leaver.py` — the solver (+ `--validate` suite)
