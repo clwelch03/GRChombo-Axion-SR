@@ -11,6 +11,7 @@
 #include "SimulationParametersBase.hpp"
 
 // Problem specific includes:
+#include "EigenmodeAxionData.hpp"
 #include "InitialAxionData.hpp"
 #include "KerrBH.hpp"
 #include "Potential.hpp"
@@ -28,6 +29,12 @@ class SimulationParameters : public SimulationParametersBase
     void read_params(GRParmParse &pp)
     {
         pp.load("G_Newton", G_Newton, 1.0);
+
+        // Fixed-background switch: if false, freeze the metric+gauge at the
+        // initial analytic Kerr values and evolve ONLY the scalar (phi, Pi).
+        // Isolates the scalar mode from moving-puncture gauge dynamics, geometry
+        // drift and backreaction -> a clean test of omega_R vs Leaver.
+        pp.load("evolve_metric", evolve_metric, true);
 
         // Kerr BH background
         pp.load("kerr_mass", kerr_params.mass, 1.0);
@@ -53,6 +60,18 @@ class SimulationParameters : public SimulationParametersBase
         initial_params.amplitudes = {amp211, amp322, amp433};
         initial_params.scalar_mass = potential_params.scalar_mass; // mu
         initial_params.bh_mass = kerr_params.mass;                 // M
+
+        // Eigenmode seed: replace the hydrogenic |211> radial profile with the
+        // TRUE complex Leaver eigenfunction R(r) tabulated by
+        // linear_rates/leaver_eigenfunction.py --dump-table. Removes the ~1%
+        // contamination that beats (omega_R) and is BH-absorbed (omega_I).
+        pp.load("use_eigenmode_seed", use_eigenmode_seed, false);
+        eigenmode_params.amplitude = amp211;         // overall |211> amplitude
+        eigenmode_params.bh_mass = kerr_params.mass; // M
+        eigenmode_params.kerr_spin = kerr_params.spin; // a (for the BL map)
+        eigenmode_params.center = center;
+        if (use_eigenmode_seed)
+            pp.load("eigenmode_table_file", eigenmode_params.table_file);
 
         // Probe point for the phi(t) time series. Defaults to ~2 a0 out along x
         // from the centre, near the peak of phi ~ x exp(-r/2 a0).
@@ -101,7 +120,10 @@ class SimulationParameters : public SimulationParametersBase
 
     // Initial data for matter, potential and the Kerr BH background
     double G_Newton;
+    bool evolve_metric; //!< false -> fixed analytic-Kerr background (scalar only)
     InitialAxionData::params_t initial_params;
+    EigenmodeAxionData::params_t eigenmode_params;
+    bool use_eigenmode_seed; //!< true -> seed the true Leaver eigenfunction
     Potential::params_t potential_params;
     KerrBH::params_t kerr_params;
     std::array<double, CH_SPACEDIM> probe_point; //!< phi(t) time-series probe

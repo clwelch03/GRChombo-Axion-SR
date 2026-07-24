@@ -23,7 +23,10 @@
 #include "FixedGridsTaggingCriterion.hpp"
 
 // Problem specific includes
+#include "CloudEnergyDiagnostics.hpp"
 #include "ComputePack.hpp"
+#include "EigenmodeAxionData.hpp"
+#include "FluxExtraction.hpp"
 #include "GammaCalculator.hpp"
 #include "InitialAxionData.hpp"
 #include "KerrBH.hpp"
@@ -56,13 +59,39 @@ void AxionSuperradianceLevel::initialData()
         pout() << "ScalarFieldLevel::initialData " << m_level << endl;
 
     // Set everything to zero, then lay a Kerr BH metric and the axion cloud on
-    // top. KerrBH fills only the metric vars (chi, h_ij, K, lapse, shift);
-    // InitialAxionData fills only the scalar field (phi, Pi). They write
-    // disjoint variables, so they can run in the same compute pack.
-    InitialAxionData initial_data(m_p.initial_params, m_dx);
-    BoxLoops::loop(make_compute_pack(SetValue(0.),
-                                     KerrBH(m_p.kerr_params, m_dx), initial_data),
-                   m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+    // top. KerrBH fills only the metric vars (chi, h_ij, K, lapse, shift); the
+    // scalar seed fills only the scalar field (phi, Pi) -- disjoint variables.
+    if (m_p.use_eigenmode_seed)
+    {
+        // The eigenmode seed interpolates a tabulated R(r), which needs per-cell
+        // integer indexing and so cannot use SIMD. Lay the metric first (SIMD),
+        // then overwrite phi, Pi from the eigenfunction table (no SIMD).
+        BoxLoops::loop(
+            make_compute_pack(SetValue(0.), KerrBH(m_p.kerr_params, m_dx)),
+            m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+
+        EigenmodeAxionData eigenmode_data(m_p.eigenmode_params, m_dx);
+        // Guard against a table generated for a different (alpha, a): the
+        // physics would be silently wrong.
+        const double alpha = m_p.kerr_params.mass * m_p.potential_params.scalar_mass;
+        if (std::abs(eigenmode_data.table_alpha() - alpha) > 1e-6 ||
+            std::abs(eigenmode_data.table_spin() - m_p.kerr_params.spin) > 1e-6)
+        {
+            MayDay::Error("Eigenmode table (alpha, a) does not match the run's "
+                          "scalar_mass*kerr_mass and kerr_spin");
+        }
+        BoxLoops::loop(eigenmode_data, m_state_new, m_state_new,
+                       INCLUDE_GHOST_CELLS, disable_simd());
+    }
+    else
+    {
+        // Hydrogenic seed: disjoint vars from KerrBH, so one SIMD compute pack.
+        InitialAxionData initial_data(m_p.initial_params, m_dx);
+        BoxLoops::loop(make_compute_pack(SetValue(0.),
+                                         KerrBH(m_p.kerr_params, m_dx),
+                                         initial_data),
+                       m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+    }
 
     // Not required as conformally flat, but fill Gamma^i to be sure
     fillAllGhosts();
@@ -163,6 +192,13 @@ void AxionSuperradianceLevel::specificEvalRHS(GRLevelData &a_soln, GRLevelData &
                            m_p.formulation, m_p.G_Newton);
         BoxLoops::loop(my_ccz4_matter, a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
     }
+
+    // Fixed-background: freeze the metric+gauge by zeroing the RHS of all CCZ4
+    // vars, so only phi, Pi evolve on the initial analytic Kerr slice. The
+    // matter RHS above already used the (frozen) metric correctly.
+    if (!m_p.evolve_metric)
+        BoxLoops::loop(SetValue(0.0, Interval(0, NUM_CCZ4_VARS - 1)), a_rhs,
+                       a_rhs, EXCLUDE_GHOST_CELLS);
 }
 
 // Things to do at ODE update, after soln + rhs
@@ -196,6 +232,60 @@ void AxionSuperradianceLevel::specificPostTimeStep()
     if (m_p.AH_activate && m_level == m_p.AH_params.level_to_run)
         m_bh_amr.m_ah_finder.solve(m_dt, m_time, m_restart_time);
 #endif
+
+    // Cloud energy + horizon flux for the superradiant growth rate:
+    // omega_I = F(r_inner) / (2 E_cloud). E_cloud integrates c_rhoE over the
+    // shell between the innermost and outermost extraction radii; F comes
+    // from FluxExtraction on each sphere. Energy balance check:
+    // dE/dt = F(r_in) - F(r_out).
+    if (m_p.activate_extraction == 1)
+    {
+        int min_level = m_p.extraction_params.min_extraction_level();
+        bool calculate_diagnostics = at_level_timestep_multiple(min_level);
+        if (calculate_diagnostics)
+        {
+            fillAllGhosts();
+            Potential potential(m_p.potential_params);
+            ScalarFieldWithPotential scalar_field(potential);
+            const double r_in = m_p.extraction_params.extraction_radii[0];
+            const double r_out =
+                m_p.extraction_params.extraction_radii
+                    [m_p.extraction_params.num_extraction_radii - 1];
+            BoxLoops::loop(CloudEnergyDiagnostics<ScalarFieldWithPotential>(
+                               scalar_field, m_dx, m_p.center, r_in, r_out),
+                           m_state_new, m_state_diagnostics,
+                           EXCLUDE_GHOST_CELLS);
+
+            if (m_level == min_level)
+            {
+                CH_TIME("FluxExtraction");
+                bool fill_ghosts = false;
+                m_gr_amr.m_interpolator->refresh(fill_ghosts);
+                m_gr_amr.fill_multilevel_ghosts(VariableType::diagnostic,
+                                                Interval(c_fluxE, c_fluxE),
+                                                min_level);
+                FluxExtraction flux_extraction(m_p.extraction_params, m_dt,
+                                               m_time, (m_time == 0.),
+                                               m_restart_time);
+                // NB write_integrals prepends m_params.data_path itself —
+                // pass the bare filename or the path doubles up
+                flux_extraction.execute_query(m_gr_amr.m_interpolator, "flux");
+            }
+
+            if (m_level == 0)
+            {
+                AMRReductions<VariableType::diagnostic> amr_reductions(
+                    m_gr_amr);
+                double E_cloud = amr_reductions.sum(c_rhoE);
+                SmallDataIO efile(m_p.data_path + "cloud_energy", m_dt, m_time,
+                                  m_restart_time, SmallDataIO::APPEND,
+                                  (m_time == 0.));
+                if (m_time == 0.)
+                    efile.write_header_line({"E_cloud"});
+                efile.write_time_data_line({E_cloud});
+            }
+        }
+    }
 
     // Record phi(t), Pi(t) at a fixed probe point once per coarse step, so we
     // can extract the cloud oscillation frequency omega_R offline.
