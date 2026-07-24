@@ -107,8 +107,199 @@ omega_R sweep:
   `eigenfunction_a030.png`. Upgrade path: tabulate R(r) -> feed InitialAxionData
   (mind BL->quasi-isotropic mapping near the horizon; bulk dominates).
 
+### Milestone 1 RESULTS (2026-07-16): omega_R(alpha) sweep at a=0.9 — DONE
+All 6 sweep jobs + validation point analyzed (`sweep_analysis.py` ->
+`sweep_results.csv`, `sweep_wR_vs_leaver.png`):
+
+| alpha | omega_NR | omega_Leaver | diff |
+|---|---|---|---|
+| 0.20 | 0.17772 | 0.19896 | -10.7% |
+| 0.25 | 0.23405 | 0.24792 | -5.6% |
+| 0.30 | 0.28936 | 0.29630 | -2.3% |
+| 0.35 | 0.34051 | 0.34389 | -1.0% |
+| 0.40 | 0.38931 | 0.39043 | -0.3% |
+| 0.45 | 0.43596 | 0.43546 | +0.1% |
+| 0.50 | 0.48015 | 0.47820 | +0.4% |
+
+**Headline: at large alpha (0.40-0.50) NR agrees with Leaver to <=0.4% — and at
+alpha=0.45-0.50 the NR points are close enough to DISCRIMINATE Leaver from
+hydrogenic (which differ by 0.7-1.3% there), siding with Leaver.** (alpha=0.45:
+NR is 0.1% from Leaver, 0.6% from hydrogenic.) This is exactly the "large alpha
+where perturbative expansions are least reliable" regime Project 1.2 targets.
+
+**The deficit grows smoothly toward small alpha (-10.7% at 0.20).** Two effects
+scale badly there, both understood and fixable: (i) few observed periods
+(T=2pi/omega_R grows; alpha=0.2 had only ~4.3 usable periods -> spectral line
+unresolved); (ii) cloud-vs-box: 2a0=2/alpha^2=50 M at alpha=0.2 vs half-box 64 M
+-> mode truncated by the boundary. Small-alpha points need longer runs AND a
+bigger box (L=256) to be meaningful; the alpha=0.3 long/hires runs (in flight)
+will apportion window-vs-resolution.
+
+### Discriminating-run verdict 1/2 (2026-07-16): NOT resolution
+hires twin (ml=6, job 23999447, COMPLETED, same t=240 window):
+omega_R = 0.289628 (-2.25%) vs baseline ml=5 0.289357 (-2.34%). Halving dx moved
+the deficit by only 0.09 pp; 4th-order discretization would have shrunk it ~16x.
+**Resolution is converged at ml=5 (discretization component <~0.1%); the -2.3%
+deficit is a TIME-DOMAIN systematic** (short window / contamination beats /
+settling). Long run (t=2000, job 23999446) is the decisive test — prediction:
+omega_R -> 0.2963 as the window grows.
+
+### Milestone 2 build (2026-07-16): omega_I flux machinery IMPLEMENTED
+`CloudEnergyDiagnostics.hpp` (c_rhoE conserved-energy density, zeroed outside
+the shell [r_in,r_out]; c_fluxE radial flux density, all metric factors inside;
+derivation: E = int sqrt(gamma)(alpha rho - beta.S), -T^i_t = alpha S^i -
+beta^i rho + beta^i(beta.S)/alpha - gamma^{ij}beta^k S_jk) +
+`FluxExtraction.hpp` (sphere integrals via SphericalExtraction; NB
+write_integrals PREPENDS data_path — pass bare filename) + wiring in
+AxionSuperradianceLevel::specificPostTimeStep -> data/cloud_energy.dat,
+data/flux.dat. Extraction spheres from extraction_radii (smoke: 2.5, 60;
+r=2.5 needs extraction_level 4 = the level-4 box). SMOKE TEST (24 steps,
+job 24001097): E_cloud ~ 1.007 (right magnitude for A=1e-3), F(r=60) < 0
+growing = hydrogenic seed's fat tail falling inward (matches eigenfunction
+contraction!), F(r=2.5) oscillatory +-1e-7 (superradiant signal 3e-8 needs
+time-averaging). Balance dE/dt vs F_in - F_out holds only to ~1.9x at t=12 —
+EXPECTED during gauge transient (xi=d/dt not Killing while gauge settles) but
+not yet distinguished from a factor bug: VALIDATION RUN to t=150 in flight
+(job 24001688) — balance must become exact for t >~ 50 if the derivation is
+right. Commit M2 only after that passes.
+
+### Triple verdict (2026-07-16 evening) -- ITEM 1 CORRECTED BELOW
+1. ~~Window-systematic prediction CONFIRMED... deficit collapses monotonically~~
+   **WRONG -- corrected 2026-07-16 late (full t=2000 run):** the interim
+   [50,240]->[50,660] "-2.25 -> -0.46%" rise was NOT convergence, it was one arm
+   of a BEAT. Full run + sliding 400-M windows: omega_R OSCILLATES between -2%
+   and +3% vs Leaver (does not settle). Envelope FFT: **T_beat ~= 1950 M ~ the
+   whole run**, so even t=2000 covers ~1 beat and no estimator averages it out.
+   Full-run estimators all land HIGH: accumulated-phase +1.75%, zero-crossing
+   +1.22%, full-window FFT +2.88%. Contaminant is a radial overtone split
+   Delta_omega~0.0032 from the main tone. CONCLUSION: single-point-probe FFT is
+   **beat-limited to ~+-2-3%** at 1% seed contamination and canNOT do better by
+   running longer (T_beat scales with the run). Resolution is still converged
+   (hires null holds) so this is pure measurement systematic, not physics.
+   COROLLARY: the Milestone-1 sweep "<=0.4% at large alpha" claim is NOT safe --
+   those were single ~200 M windows, possibly beat-phase coincidences; their
+   per-alpha beat periods are unchecked. The omega_R deliverable needs redoing
+   with the eigenmode seed (below). Angular Y_lm filtering does NOT help: the
+   contaminants share l=m=1 and differ only radially -> must seed the correct
+   R(r). Same fix omega_I needs.
+2. **M2 energy balance: NO factor bug.** Cumulative check from t0=50:
+   Delta_E / int(F_in-F_out)dt = 1.06 -> 1.30 -> 1.24 -> 1.04 (t=75..148).
+   The transient-era factor ~2 was the non-Killing gauge source as suspected;
+   post-settling the identity holds to ~5-30% (wandering, ending 1.04),
+   residuals consistent with continuing relaxation + oscillatory end effects.
+3. **omega_I measurement finding: seed junk swamps the signal.** Time-averaged
+   inner flux <F(r=2.5)> = -2.6 to -3.7e-6 (INWARD): the BH is absorbing the
+   relaxing hydrogenic-seed junk. The superradiant signal is +3.0e-8 — 100x
+   smaller and opposite sign. CONSEQUENCE: extracting omega_I requires the
+   **Leaver-eigenfunction initial data** (raise mode overlap 99% -> ~99.99% so
+   absorption of contamination drops below the superradiant trickle) and/or
+   settling times of thousands of M. The eigenmode seed is now REQUIRED for
+   Milestone 2, not just elegant — prototype exists (leaver_eigenfunction.py);
+   next step is tabulating R(r) into InitialAxionData.
+
+### Eigenmode seed IMPLEMENTED + validated (2026-07-17) -- KEY FINDING, corrects the §4/§5 premise
+Built the true-Leaver-eigenfunction seed the whole handoff pointed to, and it
+does NOT fix omega_R or omega_I the way §4 predicted. Details:
+
+**Implementation (done, verified):**
+- `leaver_eigenfunction.py --dump-table` writes a uniform-r_BL table of the
+  complex R(r), energy-normalized so the eigenmode and hydrogenic seeds carry
+  the SAME cloud energy at a given amplitude (apples-to-apples A/B). Table:
+  `eigenmode_a030_a90.tab`.
+- New C++ class `../EigenmodeAxionData.hpp`: reads the table, maps
+  r_code->r_BL (KerrBH semi-isotropic map, verified), linear-interpolates R,
+  applies phi=(A/r)[ReR x - ImR y], Pi=(A w/r)[ImR x + ReR y]. Non-templated
+  Cell<double> + disable_simd() (table lookups can't vectorize; TwoPunctures
+  pattern). Guard errors if table (alpha,a) != run. Param `use_eigenmode_seed`
+  in SimulationParameters; branch in AxionSuperradianceLevel::initialData.
+  Hydrogenic remains the default fallback. Seed verified: t=0 probe matches the
+  Python field prediction; peak |phi|~9.9e-3 == hydrogenic (energy-normed).
+- The true eigenmode's phase is a near-CONSTANT -0.107 rad across the cloud
+  (a 6 deg rotation of the t=0 dipole); the physically important difference from
+  hydrogenic is the more-compact SHAPE (peak r_BL=18.7 vs 22.2).
+
+**Validation run** (job 24040341, alpha=0.3, a=0.9, ml=5, TIMEOUT at t=177 M,
+data_wReig/, `eigenmode_validation_a030.png`):
+1. **Beat REDUCED, not eliminated.** Clean single tone; envelope wander down from
+   the hydrogenic factor ~7 to ~3.3 (11% frac. std). E_cloud stable ~1.16.
+2. **omega_R UNCHANGED: -2.0 to -2.5% vs Leaver** (full-window accumulated phase
+   [50,177] = 0.2903 = -2.01%). Essentially the same as the hydrogenic -2.34%.
+3. **omega_R is RADIUS-INDEPENDENT.** Fitted phi(t) at r=15,22,30,40,55 (from the
+   plot files) all give -2.5%+-0.2%. Does NOT rise toward Leaver at large r ->
+   **rules out local gauge (lapse<1) redshift.**
+4. **Inner flux still net INWARD:** <F(r=2.5)>_{t>80} ~ -5e-6, same sign/mag as
+   hydrogenic. The early-time POSITIVE flux (~+2e-6 at t~1) was a gauge
+   transient. Superradiant +3e-8 not visible.
+
+**CONCLUSION (corrects §4 of the handoff):** the 1% hydrogenic contamination was
+real but is NOT the dominant cause of the -2.5% omega_R deficit or the inward
+flux. The eigenmode seed cleaned up the ENVELOPE but left the headline numbers
+unchanged. The dominant systematic is radius-independent and seed-independent.
+Surviving suspects (both NOT the seed):
+  (A) GLOBAL gauge/slicing time-settling -- test with a LONG run (t~2000, like
+      the hydrogenic wRlong) to see if omega_R -> Leaver and to beat-average;
+  (B) FINITE-BOX / boundary confinement (mode has ~10% field amplitude at the
+      L=128 half-box face) -- test with a bigger box (L=256).
+Multi-radius rules out only the LOCAL-lapse version of gauge, not (A).
+
+
+### RESOLVED (2026-07-24): the omega_R deficit was BACKREACTION, not seed/gauge/box
+Built two new tools + ran the decisive tests. **The long-standing -2.5% omega_R
+deficit is the scalar cloud's OWN SELF-GRAVITY at our standard amplitude.**
+
+**Tool 1 - mode projection** (`../viz/mode_project.py`): c(t)=int phi Psi* dV /
+int|Psi|^2, Psi=R(r_BL)/r (x+iy) using the same Leaver R as the seed. Radial
+overtones are orthogonal to the fundamental -> projection rejects them where a
+single-point probe (and angular Y_lm filtering) cannot. Result on the validation
+run: modal amplitude flat to 1.07-1.13x vs the probe's 3.3x beat. THE BEAT
+MEASUREMENT PROBLEM IS SOLVED. Splits the old -2.5% probe number into ~0.9%
+contamination + a clean, real residual.
+
+**Tool 2 - fixed background** (`evolve_metric = 0` param): zeroes the RHS of all
+CCZ4 vars so metric+gauge stay frozen at the initial analytic Kerr; only phi,Pi
+evolve. VERIFIED frozen: chi(r=20)=0.9240162871 identical at t=0,100,195.
+
+**Decisive results (alpha=0.3, a=0.9, eigenmode seed, mode-projected):**
+| run | omega_R vs Leaver | d ln|c|/dt |
+|---|---|---|
+| evolving background, A=1e-3 | -1.57% | -8.3e-4 |
+| FIXED background,   A=1e-3 | **+0.61%** | -2.7e-4 |
+
+**Amplitude sweep (evolving bg) - the smoking gun:**
+| A | E_cloud | omega_R vs Leaver |
+|---|---|---|
+| 1e-3 | 1.1 | -1.6% |
+| 2e-3 | 4.5 | -8.8% |
+| 4e-3 | 17.9 | -52% |
+| >=8e-3 | 71-286 | mode DESTROYED (|c|->0) |
+
+Shift scales with cloud energy, ->0 as A->0. Freezing the metric removes
+backreaction by construction, which is why it recovers Leaver. The chi drift in
+the evolving run (0.9240->0.9391 at r=20, +1.6%) is NOT gauge error - it is the
+cloud's self-gravity; from delta-chi, **M_cloud/M ~ 0.16 at A=1e-3.**
+
+**=> Our standard A=1e-3 cloud is NOT a test field (~16% of the BH mass).** This
+explains every earlier puzzle at once: the deficit was seed-independent (same
+amplitude => same cloud mass in every run), radius-independent (a global geometry
+change), and immune to the eigenmode seed.
+
+CORRECTION: an earlier claim here that "E_cloud is not physical mass because
+E=285 was stable" was WRONG - that run did not stay healthy, it destroyed the
+mode. E_cloud does track physical mass (~7x overestimate vs the delta-chi value).
+
+**Still open / separate:** (i) residual **+0.6% on fixed background** = the real
+remaining systematic (box/dispersion), now cleanly isolated; (ii) the inner flux
+did NOT clean up on fixed background (-4.5e-6 vs -5.6e-6 evolving) -> **omega_I's
+problem is genuinely separate**: near-horizon numerics, not gauge, not backreaction.
+
+**Next:** test-field benchmark at A=1e-4, 3e-4 (jobs 24237221/2) -> with A=1e-3
+gives a 3-point A->0 extrapolation to nail omega_R vs Leaver.
+
 ## Next (not started)
 
+- **DISCRIMINATE the -2.5% systematic (A vs B above)** before any more sweeps:
+  the omega_R deliverable is blocked on this, not on the seed. Cheapest: one long
+  eigenmode run (t~2000) AND/OR one L=256 run at alpha=0.3,a=0.9.
 - **Milestone 2 — omega_I via horizon flux (the hard part).** Cannot use amplitude
   growth (e-fold ~7e6 M). Add a scalar energy-density diagnostic (EMTensor ->
   AMRReductions for E_cloud) + a near-horizon energy-flux surface integral
