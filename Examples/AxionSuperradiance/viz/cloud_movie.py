@@ -44,7 +44,13 @@ def main():
                     help="slice width in M (default 80)")
     ap.add_argument("--res", type=int, default=400)
     ap.add_argument("--fps", type=float, default=10.0)
+    ap.add_argument("--alpha", type=float, default=0.3, help="M mu (labels/period)")
+    ap.add_argument("--spin", type=float, default=0.9, help="a (horizon marker)")
     args = ap.parse_args()
+
+    om = args.alpha * (1 - args.alpha**2 / 8)      # hydrogenic omega_R for labels
+    T_pat = 2 * np.pi / om
+    r_plus = 1 + np.sqrt(1 - args.spin**2)
 
     files = sorted(glob.glob(args.pattern))
     if not files:
@@ -63,16 +69,17 @@ def main():
         im = ax.imshow(arr, origin="lower", cmap="RdBu_r", vmin=-vmax,
                        vmax=vmax, extent=[-half, half, -half, half])
         # BH horizon marker (r+ = 1 + sqrt(1-a^2), a=0.9 -> 1.44 M)
-        ax.add_patch(plt.Circle((0, 0), 1.436, color=INK, zorder=5))
+        ax.add_patch(plt.Circle((0, 0), r_plus, color=INK, zorder=5))
         ax.set_xlabel("x / M", fontsize=9, color=INK2)
         ax.set_ylabel("y / M", fontsize=9, color=INK2)
         ax.tick_params(colors=MUTED, labelsize=8)
-        ax.set_title(r"$|211\rangle$ cloud on Kerr (α=0.3, a=0.9) — "
-                     r"$\phi(x,y,0)$", fontsize=10, color=INK, pad=8)
+        ax.set_title(rf"$|211\rangle$ cloud on Kerr (α={args.alpha}, "
+                     rf"a={args.spin}) — $\phi(x,y,0)$", fontsize=10,
+                     color=INK, pad=8)
         ax.text(0.03, 0.97, f"t = {t:6.1f} M", transform=ax.transAxes,
                 fontsize=10, color=INK, va="top",
                 bbox=dict(fc=SURFACE, ec="none", alpha=0.8))
-        ax.text(0.03, 0.03, "pattern period $2\\pi/\\omega_R \\approx 21\\,$M",
+        ax.text(0.03, 0.03, f"pattern period $2\\pi/\\omega_R \\approx {T_pat:.0f}\\,$M",
                 transform=ax.transAxes, fontsize=8, color=INK2, va="bottom",
                 bbox=dict(fc=SURFACE, ec="none", alpha=0.8))
         cb = fig.colorbar(im, ax=ax, shrink=0.85)
@@ -91,9 +98,15 @@ def main():
                    duration=int(1000 / args.fps), loop=0)
     print(f"wrote {gif} ({len(frames)} frames)")
 
-    # filmstrip: 4 consecutive frames ~ one rotation (5 M cadence, 21 M period)
-    i0 = min(len(frames) - 4, int(0.8 * len(frames)))
-    strip = frames[i0:i0 + 4]
+    # filmstrip: 4 frames spanning ~one rotation, strided by the frame cadence
+    # (quarter-period steps regardless of plot_interval)
+    ts = []
+    for fn in files[:2]:
+        ts.append(float(yt.load(fn).current_time))
+    dt_frame = ts[1] - ts[0] if len(ts) > 1 else 5.0
+    stride = max(1, round(T_pat / 4 / dt_frame))
+    i0 = min(len(frames) - 3 * stride - 1, int(0.8 * len(frames)))
+    strip = [frames[i0 + k * stride] for k in range(4)]
     w, h = strip[0].size
     canvas = Image.new("RGB", (w * 4, h), SURFACE)
     for k, f in enumerate(strip):
