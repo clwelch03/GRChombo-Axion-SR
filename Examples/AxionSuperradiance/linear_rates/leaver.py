@@ -34,16 +34,13 @@ def _coeffs(omega, alpha, a, m, l, Lambda):
     mu = alpha
     I = mp.mpc(0, 1)
     b = mp.sqrt(1 - a * a)          # (r+ - r-)/2 ;  Dolan eq (45)
-    rp = 1 + b                       # outer horizon
-    rm = 1 - b
-    wc = a * m / (2 * rp)            # superradiance threshold omega_c
     # q: bound state -> Re(q) < 0 so R ~ e^{qr} decays at infinity
     q = mp.sqrt(mu * mu - omega * omega)
     if mp.re(q) > 0:
         q = -q
-    sigma = 2 * rp * (omega - wc) / (rp - rm)   # eq (34) (kept for reference)
-    chi = (mu * mu - 2 * omega * omega) / q     # eq (34)
-    _ = (sigma, chi)  # exponents enter the ansatz, not the c_n; here for clarity
+    # The Dolan eq (34) exponents sigma = 2 rp (omega-wc)/(rp-rm) and
+    # chi = (mu^2 - 2 omega^2)/q set the R ansatz prefactor, not the c_n below,
+    # so they are not needed here.
 
     w = omega
     wam = w - a * m / 2                          # recurring (omega - a m / 2)
@@ -71,22 +68,20 @@ def _cf_residual(omega, alpha, a, m, l, Lambda, N):
     """
     c0, c1, c2, c3, c4 = _coeffs(omega, alpha, a, m, l, Lambda)
 
-    def A(n):
+    def alpha_n(n):
         return n * n + (c0 + 1) * n + c0
 
-    def B(n):
+    def beta_n(n):
         return -2 * n * n + (c1 + 2) * n + c3
 
-    def G(n):
+    def gamma_n(n):
         return n * n + (c2 - 3) * n + c4
 
     # backward recurrence for the tail continued fraction u_1
     u = mp.mpf(0)
     for n in range(N, 0, -1):
-        u = G(n) / (B(n) - A(n) * u)
-    beta0 = c3            # B(0)
-    alpha0 = c0           # A(0)
-    return beta0 - alpha0 * u
+        u = gamma_n(n) / (beta_n(n) - alpha_n(n) * u)
+    return beta_n(0) - alpha_n(0) * u
 
 
 def _spheroidal_leading(alpha, a, l, m, omega):
