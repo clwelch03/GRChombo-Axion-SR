@@ -7,6 +7,95 @@ file tracks what's done. Goal: extract the n=2, l=m=1 superradiant frequencies
 benchmark against the continued-fraction (Leaver) reference. Exploratory
 side-strand; primary focus is still reproducing arXiv:2510.17967.
 
+---
+
+## Background (for anyone new to this corner of the literature)
+
+**The gravitational atom.** A massive scalar field of mass mu around a black hole
+of mass M has a mass term that acts as a confining potential and a horizon that
+acts as an absorber. In between, the field can sit in long-lived orbits — bound
+states of the BH, closely analogous to the hydrogen atom. The role of the fine
+structure constant is played by the dimensionless
+
+    alpha = G M mu / (hbar c)  ->  M mu  in our units (G=c=hbar=1, M=1)
+
+and the "Bohr radius" is a0 = 1/(M mu^2) = M/alpha^2. States carry hydrogen-like
+labels |n,l,m>. We work with **|2,1,1>**: the fastest-growing superradiant mode,
+whose density peaks near r ~ 2 a0. Small alpha = weakly bound, big fluffy cloud;
+large alpha = tightly bound, compact cloud, and the regime where the hydrogenic
+approximation stops being trustworthy (which is precisely why we want NR here).
+
+**Quasi-bound, not bound: why the frequency is complex.** A true bound state
+would oscillate forever. Here the horizon is a one-way membrane, so the state
+slowly leaks through it and the frequency picks up an imaginary part:
+
+    omega = omega_R + i omega_I,     field ~ e^{-i omega t}
+
+- **omega_R** — the oscillation frequency. Near mu for small alpha, with a
+  binding-energy correction: omega_R ~ mu (1 - alpha^2 / 2n^2). This is the
+  "energy level" of the atom.
+- **omega_I** — the growth (>0) or decay (<0) rate. Sign is the whole story.
+
+**Superradiance: why omega_I can be positive.** For a co-rotating mode
+(m > 0) on a spinning BH, if
+
+    omega_R  <  m * Omega_H,     Omega_H = a / (2 M r_+)  (horizon angular velocity)
+
+then the energy flux through the horizon is *outward*: the mode extracts rotational
+energy from the black hole and grows exponentially. This is the black-hole analogue
+of the Penrose process / Zel'dovich amplification. Above that threshold the mode is
+absorbed and decays instead. At a=0.9 the band is alpha <~ 0.30; the threshold
+condition omega_R = m Omega_H is exactly what our reference grid brackets.
+
+**Why omega_I is brutally hard numerically.** The growth is astronomically slow
+compared to the oscillation: at alpha=0.3, a=0.9 the true rate is
+omega_I ~ 1.5e-8 / M, i.e. an e-folding time of ~1e7 M, while one oscillation
+takes ~21 M. No 3+1D simulation will ever run long enough to watch the cloud
+grow. That is why omega_I must be measured as a *local horizon energy flux*
+(omega_I = F(r_inner) / 2 E_cloud) rather than from amplitude growth — see
+Milestone 2 — and why any spurious numerical dissipation (which is ~10^4x
+larger) has to be understood before the real signal is visible.
+
+**Leaver's method — where the reference numbers come from.** Separating the
+Klein-Gordon equation on Kerr gives a radial ODE which is a confluent Heun
+equation: unlike the hypergeometric case there is no closed-form solution. Leaver
+(1985) found the trick. Expanding the radial function in a power series about the
+horizon,
+
+    R(r) = (prefactor) * sum_n a_n [(r - r_+)/(r - r_-)]^n
+
+turns the ODE into a **three-term recurrence relation** for the coefficients,
+alpha_n a_{n+1} + beta_n a_n + gamma_n a_{n-1} = 0. A generic solution of such a
+recurrence blows up at large n (the "dominant" solution); the physical boundary
+conditions (purely ingoing at the horizon, exponentially decaying at infinity)
+demand the rare **minimal** solution, which exists only for special complex
+omega. The condition for the minimal solution to exist can be written as an
+infinite **continued fraction** set to zero, and the quasi-bound-state
+frequencies are precisely its roots. So: build the continued fraction, root-find
+in the complex omega plane, and you get omega_R and omega_I to arbitrary
+precision. `leaver.py` does this (Dolan 2007, arXiv:0705.2880, eqs 33-46, which
+specialises Leaver to the *massive* scalar case) with mpmath.
+
+Two practical consequences that bite, both recorded below:
+- The root-finder needs three tightly-clustered seeds or it wanders off to
+  spurious roots.
+- To reconstruct the *eigenfunction* R(r) (not just omega) you must get the a_n
+  from the **continued-fraction ratio**, never by running the recurrence
+  forwards: forward recurrence admixes the dominant solution and the profile is
+  destroyed. See `leaver_eigenfunction.py`.
+
+**Why we bother comparing to NR at all.** Leaver is exact but *linear*: a test
+field on a fixed Kerr background, no backreaction, no self-interaction. It is the
+gold-standard benchmark for the linear regime, so agreeing with it validates the
+NR machinery. The interesting physics then lives where Leaver *cannot* go —
+strong self-gravity of the cloud, self-interaction, tidal disruption by a
+companion — which is what the NR is ultimately for. (Fittingly, the biggest
+systematic we chased in this project turned out to be exactly that: our clouds
+were heavy enough to backreact, so they were *not* the test field Leaver
+describes. See "RESOLVED" below.)
+
+---
+
 ## Done
 
 ### 1. Leaver continued-fraction solver ✅  (`leaver.py`)
