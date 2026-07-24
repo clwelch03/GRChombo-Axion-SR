@@ -96,6 +96,31 @@ describes. See "RESOLVED" below.)
 
 ---
 
+---
+
+## Current state — read this before the chronology
+
+Everything from "## Done" onward is a **chronological log**, and several of its
+conclusions were later overturned. The answers, as of 2026-07-24:
+
+| question | answer |
+|---|---|
+| omega_R vs Leaver | **DONE — agrees to -0.04%** at alpha=0.3, a=0.9, A=3e-4 |
+| what caused the old ~-2.5% deficit | **cloud backreaction** (A=1e-3 gives M_cloud/M~0.16, so it was never a test field) |
+| how to measure omega_R properly | **mode projection** (`../viz/mode_project.py`), not a single-point probe |
+| omega_I | **still open** — near-horizon numerics, NOT gauge and NOT backreaction |
+| the omega_R(alpha) sweep table | **superseded**, must be redone at A~3e-4 |
+
+Superseded along the way, each banner-marked in place below: "the deficit is
+numerical dispersion / window length / gauge settling" (no), "resolution is
+converged, so it's a pure measurement systematic" (that null used the
+contaminated probe), "the eigenmode seed will fix both omega_R and omega_I"
+(it fixed neither headline number), and "the deficit is either global gauge or
+finite box" (neither). The methodological lesson — we narrowed the candidate
+list too early, repeatedly — is written up in SESSION_HANDOFF.md §4.
+
+Sections marked **[SUPERSEDED]** are kept for the record, not as guidance.
+
 ## Done
 
 ### 1. Leaver continued-fraction solver ✅  (`leaver.py`)
@@ -138,9 +163,16 @@ omega_R sweep:
 - Sweep = vary `scalar_mass` (=alpha) and `kerr_spin`; extract omega_R by FFT of
   `data*/phi_probe.dat` (viz/extract_frequency.py).
 
-## In progress
+## Chronological log (2026-07-15 .. 07-24)
 
-### Milestone 1: omega_R sweep at a=0.9
+*Milestones 1 and 2 were both worked in this window; the state table above is
+the current summary. Read this log for how we got there, not for conclusions.*
+
+### Milestone 1: omega_R sweep at a=0.9  [SUPERSEDED]
+
+> **[SUPERSEDED]** Every diagnosis of the -2.3% deficit in this section (numerical
+> dispersion, short window, gauge settling, seed relaxation) is wrong. The cause
+> was cloud backreaction — see "RESOLVED (2026-07-24)" below.
 - **Validation point run + CORRECTED analysis (2026-07-15):** alpha=0.3, a=0.9
   (job 23989590, TIMEOUT at t~240 M — fine, ~9 usable periods after tmin=50).
   **Honest result: omega_R(NR) = 0.2894, i.e. -2.3% below Leaver 0.29630.**
@@ -196,7 +228,11 @@ omega_R sweep:
   `eigenfunction_a030.png`. Upgrade path: tabulate R(r) -> feed InitialAxionData
   (mind BL->quasi-isotropic mapping near the horizon; bulk dominates).
 
-### Milestone 1 RESULTS (2026-07-16): omega_R(alpha) sweep at a=0.9 — DONE
+### Milestone 1 RESULTS (2026-07-16): omega_R(alpha) sweep at a=0.9  [SUPERSEDED]
+
+> **[SUPERSEDED]** The table below is doubly contaminated (backreaction at
+> A=1e-3 + single-point-probe beat). Detail in the WARNING block on the table.
+> Milestone 1 was actually closed on 2026-07-24 at A=3e-4; see "RESOLVED" below.
 All 6 sweep jobs + validation point analyzed (`sweep_analysis.py` ->
 `sweep_results.csv`, `sweep_wR_vs_leaver.png`):
 
@@ -230,7 +266,13 @@ unresolved); (ii) cloud-vs-box: 2a0=2/alpha^2=50 M at alpha=0.2 vs half-box 64 M
 bigger box (L=256) to be meaningful; the alpha=0.3 long/hires runs (in flight)
 will apportion window-vs-resolution.
 
-### Discriminating-run verdict 1/2 (2026-07-16): NOT resolution
+### Discriminating-run verdict 1/2 (2026-07-16): NOT resolution  [SUPERSEDED]
+
+> **[SUPERSEDED]** The ml=5 vs ml=6 comparison below used the
+> beat-contaminated single-point probe, so a 0.09pp difference is inside the
+> measurement noise and this was never a valid convergence null. (Resolution did
+> turn out not to be the culprit, but for a different reason: the low-amplitude
+> runs recover Leaver at the same ml=5.)
 hires twin (ml=6, job 23999447, COMPLETED, same t=240 window):
 omega_R = 0.289628 (-2.25%) vs baseline ml=5 0.289357 (-2.34%). Halving dx moved
 the deficit by only 0.09 pp; 4th-order discretization would have shrunk it ~16x.
@@ -258,7 +300,12 @@ not yet distinguished from a factor bug: VALIDATION RUN to t=150 in flight
 (job 24001688) — balance must become exact for t >~ 50 if the derivation is
 right. Commit M2 only after that passes.
 
-### Triple verdict (2026-07-16 evening) -- ITEM 1 CORRECTED BELOW
+### Triple verdict (2026-07-16 evening)  [SUPERSEDED]
+
+> **[SUPERSEDED]** Item 1's "beat-limited to +-2-3%" is real but was only
+> ~0.9pp of the deficit, and is now solved outright by mode projection. Item 3's
+> conclusion that the eigenmode seed is REQUIRED for omega_I is wrong — the seed
+> did not change the inner flux at all.
 1. ~~Window-systematic prediction CONFIRMED... deficit collapses monotonically~~
    **WRONG -- corrected 2026-07-16 late (full t=2000 run):** the interim
    [50,240]->[50,660] "-2.25 -> -0.46%" rise was NOT convergence, it was one arm
@@ -292,7 +339,12 @@ right. Commit M2 only after that passes.
    Milestone 2, not just elegant — prototype exists (leaver_eigenfunction.py);
    next step is tabulating R(r) into InitialAxionData.
 
-### Eigenmode seed IMPLEMENTED + validated (2026-07-17) -- KEY FINDING, corrects the §4/§5 premise
+### Eigenmode seed IMPLEMENTED + validated (2026-07-17)  [PARTLY SUPERSEDED]
+
+> **[SUPERSEDED]** The implementation and the negative result (the seed
+> does not fix omega_R or the flux) stand. Its closing diagnosis — that the cause
+> is either (A) global gauge-settling or (B) finite-box confinement — is WRONG on
+> both counts; it was backreaction. A textbook case of narrowing too early.
 Built the true-Leaver-eigenfunction seed the whole handoff pointed to, and it
 does NOT fix omega_R or omega_I the way §4 predicted. Details:
 
