@@ -50,7 +50,7 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 ## 3. What is DONE and solid
 
 - **E_nlm validated to −0.04% vs Leaver** (α=0.3, a=0.9, test-field A=3e-4).
-  Milestone 1 essentially closed; the corrected α-sweep is being analyzed (§5).
+  Milestone 1 closed; the corrected α-sweep (α=0.25–0.50) is DONE — table in §9.
 - **Leaver solver** `leaver.py` (Dolan 2007, mpmath) + `reference_grid.csv`.
   Gotcha: Muller root-finder needs 3 tightly-clustered seeds.
 - **True eigenmode seed** `../EigenmodeAxionData.hpp` (+ `use_eigenmode_seed`
@@ -91,11 +91,11 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ## 5. Jobs running / just-finished RIGHT NOW (2026-07-28)
 
-- **E_nlm sweep (DONE, being analyzed): `sweep025/035/040/045/050`** at A=1e-4,
-  eigenmode seed, evolving bg, L=128, plots on, reached t~200–219. Plus the
-  α=0.30 point (`data_amp1e4`, +0.20%). Analysis command: `mode_project.py` each,
-  compare to `reference_grid.csv` / Leaver. **Corrected NR-vs-Leaver E_nlm(α) table
-  → see bottom of this file (being filled in).**
+- **E_nlm sweep (DONE + ANALYZED): `sweep025/035/040/045/050`** at A=1e-4,
+  eigenmode seed, evolving bg, L=128, plots on, t~200–219. Plus the α=0.30 point
+  (`data_amp1e4`). Mode-projected → **the corrected NR-vs-Leaver E_nlm(α) table is
+  in §9 below** (NR tracks Leaver at ~+0.2% flat, α=0.25–0.50). Re-run command if
+  needed: `mode_project.py` each vs `reference_grid.csv`/Leaver.
 - **wI040 / wI045 / wI050 (RUNNING, jobs 24264334-6, submitted 07-27, ~19 h in,
   t≈830/2340/2690 of 3000):** long EVOLVING-background Gamma_nlm runs at α=0.40/0.45/0.50
   (these are NON-superradiant / decaying — above the a=0.9 band edge α≤0.30),
@@ -111,13 +111,12 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ## 6. THE IMMEDIATE NEXT TASKS (priority order)
 
-1. **Finish the corrected E_nlm(α) sweep table** (mode-project the sweep runs;
-   table at bottom). Then extend to low α: α=0.15 (needs L=256, cloud peak
-   2a0=89 M; table `eigenmode_a015_a90.tab` exists) and α=0.20, with A rescaled
-   for a small M_cloud/M. The payoff: at α=0.45–0.50 hydro-vs-Leaver diverges
-   >1% and NR can side with Leaver, mapping where the perturbative expansion
-   fails. This is the real Milestone-1 deliverable (the old sweep table is
-   SUPERSEDED — backreaction + beat contaminated).
+1. **Extend the E_nlm(α) sweep to low α.** The α=0.25–0.50 points are DONE (§9,
+   NR on Leaver at ~+0.2%, siding with Leaver over hydrogenic at high α — the real
+   Milestone-1 deliverable). Remaining: add α=0.15 (needs L=256, cloud peak
+   2a0=89 M; table `eigenmode_a015_a90.tab` exists) and α=0.20, with A rescaled for
+   a small M_cloud/M, where NR and hydrogenic should re-converge — bracketing the
+   high-α divergence as physical. (The old A=1e-3 sweep table is SUPERSEDED.)
 2. **Gamma_nlm — the make-or-break, novel deliverable.** The blocker is the
    discretization-relaxation flux (~1000× the signal, secular). Three levers,
    in rough order of promise:
