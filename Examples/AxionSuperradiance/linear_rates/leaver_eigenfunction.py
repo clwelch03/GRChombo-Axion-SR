@@ -14,7 +14,7 @@ Outputs:
   * eigenfunction_a030.png — |R|, Re R vs the hydrogenic profile r e^{-r/2a0}
   * the normalized overlap |<R_hyd|R>|^2: (1 - overlap) estimates the
     contamination fraction the hydrogenic seed injects — the source of the
-    beat wobble seen in the omega_R analysis and the cloud movie.
+    beat wobble seen in the E_nlm analysis and the cloud movie.
 
 Notes/caveats (prototype): r is the Boyer-Lindquist radius and the phase
 factor (r-r+)^{-i sigma} encodes the ingoing near-horizon behaviour in BL
@@ -97,7 +97,7 @@ def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path):
 
     File format (whitespace-delimited, '#' lines are comments the reader skips):
         # human-readable provenance
-        N  r0  dr  omega_R  omega_I  alpha  a
+        N  r0  dr  E_nlm  Gamma_nlm  alpha  a
         ReR[0] ImR[0]
         ...            (N rows, R at r_BL = r0 + i*dr, energy-normalized, A=1)
     """
@@ -117,8 +117,8 @@ def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path):
     with open(path, "w") as f:
         f.write(f"# Leaver |211> radial eigenfunction R(r_BL), energy-normalized "
                 f"to hydrogenic seed at A=1\n")
-        f.write(f"# alpha={alpha} a={a} omega_R={omega.real:.10f} "
-                f"omega_I={omega.imag:.6e} r0={r0} rmax={rmax} N={ngrid}\n")
+        f.write(f"# alpha={alpha} a={a} E_nlm={omega.real:.10f} "
+                f"Gamma_nlm={omega.imag:.6e} r0={r0} rmax={rmax} N={ngrid}\n")
         f.write(f"# columns: Re_R  Im_R   (uniform grid r_BL = r0 + i*dr)\n")
         f.write(f"{ngrid} {r0:.10f} {dr:.12f} {omega.real:.10f} "
                 f"{omega.imag:.6e} {alpha:.10f} {a:.10f}\n")

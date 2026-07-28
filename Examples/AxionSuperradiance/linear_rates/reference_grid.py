@@ -1,14 +1,14 @@
 #!/usr/bin/env python
-"""Leaver reference grid: omega_R, omega_I for the n=2,l=m=1 scalar bound state
+"""Leaver reference grid: E_nlm, Gamma_nlm for the n=2,l=m=1 scalar bound state
 over (alpha, a). These are the benchmark targets for the Project 1.2-A NR sweep.
-Also flags which points are superradiant (omega_R < m Omega_H) and whether the
+Also flags which points are superradiant (E_nlm < m Omega_H) and whether the
 cloud peak 2*a0 = 2/alpha^2 fits inside an L=128 (half=64 M) box."""
 import leaver
 
 spins = [0.7, 0.9, 0.99]
 alphas = [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50]
 
-print(f"{'a':>5} {'alpha':>6} {'omega_R':>11} {'omega_I':>12} {'m*Om_H':>7} "
+print(f"{'a':>5} {'alpha':>6} {'E_nlm':>11} {'Gamma_nlm':>12} {'m*Om_H':>7} "
       f"{'SR?':>4} {'2a0[M]':>7} {'fitsL128?':>9}")
 rows = []
 for a in spins:

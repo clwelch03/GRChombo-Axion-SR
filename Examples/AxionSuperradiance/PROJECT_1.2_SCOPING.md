@@ -12,10 +12,10 @@
 > (SESSION_HANDOFF_2.md, PROGRESS.md, linear_rates_report.pdf). Two claims in this
 > scoping doc are now CORRECTED (in place below): (i) "backreaction is negligible
 > (East 2017)" holds only if the numerical seed amplitude is chosen small enough
-> -- at A=1e-3 the cloud was a few-to-~15% of M and self-gravity shifted omega_R by
+> -- at A=1e-3 the cloud was a few-to-~15% of M and self-gravity shifted E_nlm by
 > ~2%, which was a months-long red herring; use A~3e-4; and (ii) the fixed-background
 > ("Cowling") capability we "don't have yet" is now BUILT for the single-BH case
-> (param `evolve_metric=0`). omega_R is validated vs Leaver to sub-0.3%; omega_I is
+> (param `evolve_metric=0`). E_nlm is validated vs Leaver to sub-0.3%; Gamma_nlm is
 > the open blocker (near-horizon flux numerics).
 
 ## What Project 1.2 is
@@ -42,7 +42,7 @@ Project 1.2 **sidesteps the superradiant-timescale barrier** two ways:
 - **Fixed analytic background.** Cloud backreaction is negligible for a
   *realistically-grown* cloud (East 2017) -- **but NOT automatically**: a
   numerical seed must be tuned small (M_cloud/M ~ alpha*Delta_a/m, i.e. A~3e-4;
-  A=1e-3 gave M_cloud/M a few-to-~15% and a spurious ~2% omega_R shift).
+  A=1e-3 gave M_cloud/M a few-to-~15% and a spurious ~2% E_nlm shift).
   so the scalar is evolved on a *prescribed, non-evolving* analytic metric —
   single-BH (Kerr) and superposed-binary (two boosted Schwarzschilds) — with
   **no CCZ4, no TwoPunctures constraint-solving, no moving punctures.** The
@@ -87,23 +87,23 @@ Reuses the most existing machinery:
 - **Initial data:** existing `InitialAxionData` n=2,l=m=1 hydrogenic eigenmode
   seeding — but initialize an *already-grown* amplitude.
 - **Diagnostics:** existing `ScalarFieldProbe` + `viz/extract_frequency.py`
-  (ω_R already validated; ~9% below leading hydrogenic at α=0.4, right direction).
+  (E_nlm already validated; ~9% below leading hydrogenic at α=0.4, right direction).
 - **New pieces:**
   1. Fixed-BG evolution mode (so growth isn't polluted by metric evolution /
      near-extremal horizon instability that NaN'd the a=0.99 CCZ4 run at t~180M).
-  2. **ω_I extraction.** Previously "unmeasurable from amplitude" (~1e-7/M) —
+  2. **Gamma_nlm extraction.** Previously "unmeasurable from amplitude" (~1e-7/M) —
      but starting from a *grown* cloud + a clean fixed BG + a few-e-fold window
-     is exactly what makes ω_I tractable (measure d ln|φ|/dt, or horizon flux).
-  3. Benchmark ω_R, ω_I vs the Project 1.1 continued-fraction solver at large α
+     is exactly what makes Gamma_nlm tractable (measure d ln|φ|/dt, or horizon flux).
+  3. Benchmark E_nlm, Gamma_nlm vs the Project 1.1 continued-fraction solver at large α
      (α ~ 0.3–0.5+), where perturbative formulas break down.
 
 ### Rough milestones (linear-rates track)
 
 1. Add fixed-BG (Cowling) scalar evolution to a copy of the example; verify on
-   Kerr that a hydrogenic eigenmode oscillates at ω_R with no metric drift.
-2. Extract ω_I from a grown cloud via amplitude-growth rate; cross-check horizon
-   flux. Confirm superradiant sign (ω_I > 0) for m=1, a>0, α below the threshold.
-3. Sweep α and a; build the ω_R(α,a), ω_I(α,a) comparison table vs the
+   Kerr that a hydrogenic eigenmode oscillates at E_nlm with no metric drift.
+2. Extract Gamma_nlm from a grown cloud via amplitude-growth rate; cross-check horizon
+   flux. Confirm superradiant sign (Gamma_nlm > 0) for m=1, a>0, α below the threshold.
+3. Sweep α and a; build the E_nlm(α,a), Gamma_nlm(α,a) comparison table vs the
    continued-fraction values. Flag where they diverge (the deliverable).
 
 ## Later targets (not yet scoped in detail)

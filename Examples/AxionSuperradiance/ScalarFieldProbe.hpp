@@ -15,7 +15,7 @@
 
 //! Records phi and Pi at a single fixed point each call, appending a
 //! [time, phi, Pi] line to a text file. Used to extract the cloud's
-//! oscillation frequency omega_R by fitting / FFT of phi(t).
+//! oscillation frequency E_nlm by fitting / FFT of phi(t).
 class ScalarFieldProbe
 {
   private:

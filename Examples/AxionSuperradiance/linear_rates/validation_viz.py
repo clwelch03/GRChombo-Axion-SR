@@ -1,9 +1,9 @@
 #!/usr/bin/env python
-"""Visualize the omega_R validation (alpha=0.3, a=0.9): HOW each side computes
+"""Visualize the E_nlm validation (alpha=0.3, a=0.9): HOW each side computes
 its number and that they meet.
 
   (A) NR pipeline: the raw GRChombo probe time series phi(t) at the cloud peak.
-  (B) NR measurement: FFT power spectrum of (A) -> peak = omega_R(NR).
+  (B) NR measurement: FFT power spectrum of (A) -> peak = E_nlm(NR).
   (C) Leaver calculation: |continued-fraction residual f(omega)| on the real
       axis -> the bound state is the root where |f| dips; NR peak overlaid.
 
@@ -88,7 +88,7 @@ axA.set_xlim(0, t.max())
 axA.set_xlabel("t / M", fontsize=9, color=INK2)
 axA.set_ylabel(r"$\phi$ at probe", fontsize=9, color=INK2)
 axA.set_title("A · NR (GRChombo): scalar field at the cloud peak — "
-              r"$\phi(t)$ oscillates at $\omega_R$",
+              r"$\phi(t)$ oscillates at $E_{nlm}$",
               fontsize=10, color=INK, loc="left", pad=8)
 
 # (B) FFT spectrum
@@ -139,7 +139,7 @@ fig.text(0.09, 0.035,
          fontsize=8, color=INK2, va="bottom")
 
 dpc = (om_peak - w_leaver.real) / w_leaver.real * 100
-fig.suptitle(r"$\omega_R$ validation, $|211\rangle$ cloud on Kerr "
+fig.suptitle(r"$E_{nlm}$ validation, $|211\rangle$ cloud on Kerr "
              f"(α={ALPHA}, a={SPIN}):  NR {om_peak:.5f} vs Leaver "
              f"{w_leaver.real:.5f}  ({dpc:+.2f}%)",
              fontsize=12, color=INK, x=0.09, ha="left")

@@ -6,22 +6,22 @@ Reference: S. R. Dolan, "Instability of the massive Klein-Gordon field on the
 Kerr spacetime", Phys. Rev. D 76, 084001 (2007), arXiv:0705.2880 — eqs. (33)-(46).
 
 This is the Project 1.1 *linear input*: it returns the complex frequency
-omega = omega_R + i omega_I of the fastest-growing superradiant bound state
+omega = E_nlm + i Gamma_nlm of the fastest-growing superradiant bound state
 (default n=2, l=m=1) around a Kerr BH of mass M=1 and spin a, for a scalar of
 mass mu. In these units the gravitational fine-structure constant is
     alpha = M mu = mu.
 A bound state has Re(omega) < mu and decays at infinity (Re(q) < 0); it is
-*superradiant/growing* when omega_I > 0, which requires omega_R < m Omega_H.
+*superradiant/growing* when Gamma_nlm > 0, which requires E_nlm < m Omega_H.
 
 The NR sweep (Project 1.2-A, see ../PROJECT_1.2A_LINEAR_RATES.md) benchmarks its
-3+1D omega_R, omega_I against the values returned here.
+3+1D E_nlm, Gamma_nlm against the values returned here.
 
 Angular eigenvalue: c^2 = a^2(omega^2 - mu^2) is tiny for bound states
 (omega ~ mu), so Lambda_lm = l(l+1) to leading order; the O(c^2) spheroidal
 correction is ~1e-3 here and below the NR comparison precision. Set
 `spheroidal=True` to include the leading Seidel term as a check.
 
-Requires mpmath (arbitrary precision — omega_I ranges over ~1e-7..1e-13).
+Requires mpmath (arbitrary precision — Gamma_nlm ranges over ~1e-7..1e-13).
 """
 import argparse
 import mpmath as mp
@@ -101,7 +101,7 @@ def solve(alpha, a, l=1, m=1, n=2, N=500, spheroidal=False, guess=None):
     """
     mu = alpha
     if guess is None:
-        # hydrogenic seed: omega_R ~ mu(1 - alpha^2/2n^2)
+        # hydrogenic seed: E_nlm ~ mu(1 - alpha^2/2n^2)
         guess = mu * (1 - alpha * alpha / (2 * n * n))
     guess = mp.mpf(guess) if not isinstance(guess, mp.mpc) else guess
 
@@ -125,26 +125,26 @@ def solve(alpha, a, l=1, m=1, n=2, N=500, spheroidal=False, guess=None):
 def _validate():
     print("=== Leaver massive-scalar Kerr bound states: validation ===\n")
 
-    # 1) hydrogenic omega_R at small alpha (a=0.9, l=m=1, n=2)
-    print("[1] omega_R -> hydrogenic mu(1-alpha^2/8) at small alpha (a=0.9):")
+    # 1) hydrogenic E_nlm at small alpha (a=0.9, l=m=1, n=2)
+    print("[1] E_nlm -> hydrogenic mu(1-alpha^2/8) at small alpha (a=0.9):")
     for alpha in (0.05, 0.1, 0.2):
         w = solve(alpha, 0.9)
         hyd = alpha * (1 - alpha**2 / 8)
-        print(f"    alpha={alpha:<5} omega_R={w.real:.8f}  hydrogenic={hyd:.8f}"
-              f"  (rel {abs(w.real-hyd)/hyd*100:.2f}%)  omega_I={w.imag:.3e}")
+        print(f"    alpha={alpha:<5} E_nlm={w.real:.8f}  hydrogenic={hyd:.8f}"
+              f"  (rel {abs(w.real-hyd)/hyd*100:.2f}%)  Gamma_nlm={w.imag:.3e}")
 
-    # 2) sign: Schwarzschild (a=0) must DECAY (omega_I<0); spinning GROWS
-    print("\n[2] sign of omega_I (l=m=1, alpha=0.3):")
+    # 2) sign: Schwarzschild (a=0) must DECAY (Gamma_nlm<0); spinning GROWS
+    print("\n[2] sign of Gamma_nlm (l=m=1, alpha=0.3):")
     for a in (0.0, 0.5, 0.9, 0.99):
         w = solve(0.3, a)
         Omega_H = a / (2 * (1 + (1 - a*a)**0.5))
         sr = "superradiant (wR<mOmega_H)" if w.real < Omega_H else "not superradiant"
-        print(f"    a={a:<5} omega_I={w.imag:+.3e}  Omega_H={Omega_H:.4f}  {sr}")
+        print(f"    a={a:<5} Gamma_nlm={w.imag:+.3e}  Omega_H={Omega_H:.4f}  {sr}")
 
-    # 3) small-alpha scaling: Detweiler omega_I ~ (m Omega_H - omega_R)(mu M)^(4l+4);
+    # 3) small-alpha scaling: Detweiler Gamma_nlm ~ (m Omega_H - E_nlm)(mu M)^(4l+4);
     #    the (mu M)^(4l+4) factor is alpha^8 for l=1, so the local log-slope ~8
     #    (mildly above 8 from the varying threshold factor at finite alpha).
-    print("\n[3] growth-rate scaling: d ln(omega_I)/d ln(alpha) -> ~4l+4 = 8 (l=1):")
+    print("\n[3] growth-rate scaling: d ln(Gamma_nlm)/d ln(alpha) -> ~4l+4 = 8 (l=1):")
     import math
     als = [0.08, 0.10, 0.12]
     ws = [solve(al, 0.9) for al in als]
@@ -153,7 +153,7 @@ def _validate():
                 (math.log(als[i+1]) - math.log(als[i]))
         print(f"    alpha {als[i]}->{als[i+1]}: slope={slope:.2f}")
 
-    # 4) Dolan's peak: max omega_I ~ 1.5e-7 near alpha~0.42 at a=0.99
+    # 4) Dolan's peak: max Gamma_nlm ~ 1.5e-7 near alpha~0.42 at a=0.99
     print("\n[4] peak growth rate at a=0.99 (Dolan: ~1.5e-7 near alpha~0.42):")
     best = (0, 0)
     for i in range(30, 55, 3):
@@ -161,8 +161,8 @@ def _validate():
         w = solve(alpha, 0.99)
         if w.imag > best[1]:
             best = (alpha, w.imag)
-        print(f"    alpha={alpha:.2f}  omega_R={w.real:.5f}  omega_I={w.imag:.4e}")
-    print(f"    -> peak omega_I={best[1]:.4e} at alpha={best[0]:.2f}")
+        print(f"    alpha={alpha:.2f}  E_nlm={w.real:.5f}  Gamma_nlm={w.imag:.4e}")
+    print(f"    -> peak Gamma_nlm={best[1]:.4e} at alpha={best[0]:.2f}")
 
 
 if __name__ == "__main__":
@@ -183,4 +183,4 @@ if __name__ == "__main__":
         w = solve(args.alpha, args.a, args.l, args.m, args.n, args.N,
                   args.spheroidal)
         print(f"alpha={args.alpha} a={args.a} (l,m,n)=({args.l},{args.m},{args.n}): "
-              f"omega_R={w.real:.10f}  omega_I={w.imag:.6e}")
+              f"E_nlm={w.real:.10f}  Gamma_nlm={w.imag:.6e}")

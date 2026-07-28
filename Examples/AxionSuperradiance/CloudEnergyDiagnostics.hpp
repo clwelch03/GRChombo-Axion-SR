@@ -18,7 +18,7 @@
 #include "simd.hpp"
 
 //! Conserved (Killing-time) energy density and radial energy flux of the
-//! matter, for superradiant growth-rate extraction: omega_I = F_H / (2 E_cloud).
+//! matter, for superradiant growth-rate extraction: Gamma_nlm = F_H / (2 E_cloud).
 //!
 //! With xi = d/dt and J^mu = -T^mu_nu xi^nu (conserved while the metric is
 //! stationary -- true here up to gauge settling), in ADM variables:

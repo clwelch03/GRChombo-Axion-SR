@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""Milestone-1 deliverable: NR-vs-Leaver omega_R(alpha) comparison at a=0.9.
+"""Milestone-1 deliverable: NR-vs-Leaver E_nlm(alpha) comparison at a=0.9.
 
-For each sweep run, extract omega_R from the probe time series with a
+For each sweep run, extract E_nlm from the probe time series with a
 Hann-windowed, zero-padded FFT (robust; raw-bin FFT peaks are quantized to
 2pi/T and misled us before) plus a damped-cosine fit as a cross-check, and
 compare against the Leaver continued-fraction reference (reference_grid.csv /
@@ -86,7 +86,7 @@ def main():
                rows, delimiter=",", header="alpha,omega_NR,omega_Leaver,diff_pct",
                comments="")
 
-    # ---- figure: omega_R(alpha) + residual panel (shared x, single axis each)
+    # ---- figure: E_nlm(alpha) + residual panel (shared x, single axis each)
     fig, (ax1, ax2) = plt.subplots(
         2, 1, figsize=(7, 6.4), dpi=150, facecolor=SURFACE,
         gridspec_kw=dict(height_ratios=[2.2, 1], hspace=0.09), sharex=True)
@@ -107,7 +107,7 @@ def main():
              label="hydrogenic")
     ax1.plot(rows[:, 0], rows[:, 1], "o", color=C_NR, ms=7,
              label="NR (GRChombo, windowed FFT)")
-    ax1.set_ylabel(r"$\omega_R\,M$", fontsize=10, color=INK2)
+    ax1.set_ylabel(r"$E_{nlm}\,M$", fontsize=10, color=INK2)
     ax1.legend(fontsize=8.5, frameon=False, labelcolor=INK2)
     ax1.set_title(r"$|211\rangle$ eigenfrequency at $a=0.9$: 3+1D NR vs "
                   "continued fraction", fontsize=11, color=INK, loc="left",

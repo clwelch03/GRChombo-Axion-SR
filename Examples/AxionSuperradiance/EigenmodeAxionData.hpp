@@ -26,9 +26,9 @@
 //!
 //! The hydrogenic seed (InitialAxionData) uses the approximate profile
 //! r e^{-r/2a0}, which overlaps the true mode at only ~99% -> ~1% norm
-//! contamination that (i) beats against the true tone and wrecks the omega_R
+//! contamination that (i) beats against the true tone and wrecks the E_nlm
 //! measurement, (ii) is absorbed by the BH ~100x faster than the superradiant
-//! trickle and wrecks omega_I. Seeding the true eigenfunction removes both.
+//! trickle and wrecks Gamma_nlm. Seeding the true eigenfunction removes both.
 //!
 //! Field (real scalar, circular m=+1 state), with R evaluated at the
 //! Boyer-Lindquist radius r_BL and the 1/r geometric factor at the code
@@ -95,7 +95,7 @@ class EigenmodeAxionData
         current_cell.store_vars(scalar_vars);
     }
 
-    //! Eigenfrequency omega_R read from the table (used for the Pi seed)
+    //! Eigenfrequency E_nlm read from the table (used for the Pi seed)
     double omega() const { return m_omega; }
     //! (alpha, a) the table was generated for, for consistency checks
     double table_alpha() const { return m_table_alpha; }
@@ -126,7 +126,7 @@ class EigenmodeAxionData
     }
 
     //! Read the leaver_eigenfunction.py table: skip '#' comments, then a header
-    //! line "N r0 dr omega_R omega_I alpha a", then N rows "Re_R Im_R".
+    //! line "N r0 dr E_nlm Gamma_nlm alpha a", then N rows "Re_R Im_R".
     void read_table(const std::string &path)
     {
         std::ifstream in(path);
@@ -186,7 +186,7 @@ class EigenmodeAxionData
     const params_t m_params;
     double m_r_plus;      //!< outer horizon radius (BL) for the coordinate map
     double m_r0, m_dr;    //!< uniform r_BL grid: r_BL[i] = m_r0 + i*m_dr
-    double m_omega;       //!< eigenfrequency omega_R from the table
+    double m_omega;       //!< eigenfrequency E_nlm from the table
     double m_table_alpha; //!< alpha the table was generated for
     double m_table_a;     //!< spin a the table was generated for
     std::vector<double> m_ReR, m_ImR; //!< tabulated Re R, Im R

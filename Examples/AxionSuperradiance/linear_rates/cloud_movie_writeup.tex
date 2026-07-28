@@ -22,7 +22,7 @@ the $|n\,\ell\,m\rangle = |211\rangle$ quasi-bound state around a Kerr black
 hole ($\alpha \equiv M\mu = 0.3$, $a/M=0.9$), evolved in full $3{+}1$D
 numerical relativity with \textsc{GRChombo} and rendered with \code{yt}. The
 $\pm$ dipole pattern of the field visibly orbits the black hole once per
-$2\pi m/\omega_R \approx 21\,M$, providing an independent visual cross-check of
+$2\pi m/E_{nlm} \approx 21\,M$, providing an independent visual cross-check of
 the mode identity and oscillation frequency measured in the companion analysis.
 Everything needed to reproduce the movie --- physics conventions, run
 configuration, file names, and commands --- is collected here.
@@ -51,12 +51,12 @@ $\omega \approx 0.29662/M$. The fully relativistic eigenfrequency, obtained with
 Leaver's continued-fraction method as formulated by
 Dolan~\cite{Dolan2007} (our solver: \code{linear\_rates/leaver.py}), is
 \begin{equation}
-  \omega_R^{\rm Leaver}(\alpha{=}0.3,\ a{=}0.9) \;=\; 0.296295/M .
+  E_{nlm}^{\rm Leaver}(\alpha{=}0.3,\ a{=}0.9) \;=\; 0.296295/M .
 \end{equation}
-Because $\omega_R < m\Omega_H$ (with $\Omega_H = a/2r_+ = 0.3134/M$ at
+Because $E_{nlm} < m\Omega_H$ (with $\Omega_H = a/2r_+ = 0.3134/M$ at
 $a=0.9$), this state satisfies the superradiance condition and grows by
 extracting rotational energy from the hole --- though at a rate
-$\omega_I \sim 1.5\times10^{-8}/M$, far too slow to be visible in this run.
+$\Gamma_{nlm} \sim 1.5\times10^{-8}/M$, far too slow to be visible in this run.
 
 \subsection{Why the pattern rotates}
 The initial data seeds the \emph{real} field
@@ -72,9 +72,9 @@ $+/-$ dipole in the equatorial plane. The choice of $\Pi \propto +\,\omega y$
 selects the $m=+1$ (prograde, superradiant) sense; the opposite sign would give
 $m=-1$. The pattern therefore rigidly rotates at the pattern speed
 \begin{equation}
-  \Omega_{\rm pattern} = \frac{\omega_R}{m}
+  \Omega_{\rm pattern} = \frac{E_{nlm}}{m}
   \quad\Longrightarrow\quad
-  T_{\rm pattern} = \frac{2\pi m}{\omega_R} \approx 21.2\,M
+  T_{\rm pattern} = \frac{2\pi m}{E_{nlm}} \approx 21.2\,M
   \quad (\alpha=0.3).
   \label{eq:pattern}
 \end{equation}
@@ -118,8 +118,8 @@ Submitted as \code{run\_wRtest.sbatch} (SLURM job 23989590) on one 32-core
         files (fields \code{chi}, \code{phi}, \code{Ham}, \code{Mom}),
         $t = 0,5,\dots,235\,M$;
   \item \code{data\_wRtest/phi\_probe.dat} --- $\phi,\Pi$ time series at the
-        cloud peak ($x = 2a_0$), used for the $\omega_R$ measurement
-        ($\omega_R^{\rm NR} \approx 0.2894$, within $\sim$2\% of the Leaver
+        cloud peak ($x = 2a_0$), used for the $E_{nlm}$ measurement
+        ($E_{nlm}^{\rm NR} \approx 0.2894$, within $\sim$2\% of the Leaver
         value; the residual offset is under active investigation and does not
         affect the movie).
 \end{itemize}
@@ -187,7 +187,7 @@ all radii.}
 \begin{enumerate}
   \item \textbf{Pattern speed.} One rotation per $\approx 21\,M$
         (quarter-turn per $5\,M$ frame) $\Leftrightarrow$
-        $\omega_R \approx 0.30/M$, consistent with the probe-FFT measurement
+        $E_{nlm} \approx 0.30/M$, consistent with the probe-FFT measurement
         and the Leaver eigenvalue --- an independent, purely visual check.
   \item \textbf{Mode identity.} Counterclockwise (prograde) rotation confirms
         $m=+1$: the $\Pi$ seed of Eq.~(\ref{eq:seed}) selected the
@@ -196,7 +196,7 @@ all radii.}
         slightly between frames: the hydrogenic profile is not the exact Kerr
         eigenfunction, so the true mode beats against small admixtures ---
         the same contamination identified in the frequency analysis as the
-        dominant short-window systematic on $\omega_R$.
+        dominant short-window systematic on $E_{nlm}$.
 \end{enumerate}
 
 \section{File manifest}
@@ -206,7 +206,7 @@ all radii.}
 \code{params\_wR\_test.txt}                     & run configuration ($\alpha=0.3$, $a=0.9$) \\
 \code{run\_wRtest.sbatch}                       & SLURM script (1 node, 32 MPI ranks) \\
 \code{hdf5\_wRtest/wRtestp\_*.3d.hdf5}          & 48 AMR snapshots, every $5\,M$ \\
-\code{data\_wRtest/phi\_probe.dat}              & $\phi(t)$ at the cloud peak (for $\omega_R$) \\
+\code{data\_wRtest/phi\_probe.dat}              & $\phi(t)$ at the cloud peak (for $E_{nlm}$) \\
 \code{viz/cloud\_movie.py}                      & rendering script (yt $\to$ frames $\to$ GIF) \\
 \code{linear\_rates/cloud\_a030.gif}            & the animation (48 frames, 10 fps) \\
 \code{linear\_rates/cloud\_a030\_strip.png}     & filmstrip (close-up framing) \\

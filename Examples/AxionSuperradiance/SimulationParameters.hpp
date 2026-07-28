@@ -33,7 +33,7 @@ class SimulationParameters : public SimulationParametersBase
         // Fixed-background switch: if false, freeze the metric+gauge at the
         // initial analytic Kerr values and evolve ONLY the scalar (phi, Pi).
         // Isolates the scalar mode from moving-puncture gauge dynamics, geometry
-        // drift and backreaction -> a clean test of omega_R vs Leaver.
+        // drift and backreaction -> a clean test of E_nlm vs Leaver.
         pp.load("evolve_metric", evolve_metric, true);
 
         // Kerr BH background
@@ -64,7 +64,7 @@ class SimulationParameters : public SimulationParametersBase
         // Eigenmode seed: replace the hydrogenic |211> radial profile with the
         // TRUE complex Leaver eigenfunction R(r) tabulated by
         // linear_rates/leaver_eigenfunction.py --dump-table. Removes the ~1%
-        // contamination that beats (omega_R) and is BH-absorbed (omega_I).
+        // contamination that beats (E_nlm) and is BH-absorbed (Gamma_nlm).
         pp.load("use_eigenmode_seed", use_eigenmode_seed, false);
         eigenmode_params.amplitude = amp211;         // overall |211> amplitude
         eigenmode_params.bh_mass = kerr_params.mass; // M

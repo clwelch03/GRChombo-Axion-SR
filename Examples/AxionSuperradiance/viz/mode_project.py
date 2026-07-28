@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """Project phi(x,t) onto the true complex |211> Leaver eigenmode to extract a
-CLEAN omega_R (and amplitude) free of the radial-overtone contamination that
+CLEAN E_nlm (and amplitude) free of the radial-overtone contamination that
 beats a single-point probe.
 
   Psi(x) = R(r_BL)/r * (x + i y)        (same eigenfunction used to seed)
   c(t)   = int phi Psi* dV / int |Psi|^2 dV   ~  e^{-i omega t}
-  -> omega_R = d/dt arg c ;  |c| = modal amplitude (dissipation)
+  -> E_nlm = d/dt arg c ;  |c| = modal amplitude (dissipation)
 
 Radial overtones share l=m=1 but have R_n(r) orthogonal to the fundamental, so
 this projection removes them (angular Y_lm filtering cannot). Run in grviz.
@@ -63,7 +63,7 @@ def main():
     gi=np.polyfit(ts[m],np.log(amp),1)[0]
     leaver=omR_tab
     print(f"# mode-projection on {len(fns)} frames, t={ts.min():.0f}..{ts.max():.0f}, tmin={args.tmin}")
-    print(f"omega_R (projected) = {wR:.5f}   Leaver {leaver:.5f}   diff {100*(wR-leaver)/leaver:+.2f}%")
+    print(f"E_nlm (projected) = {wR:.5f}   Leaver {leaver:.5f}   diff {100*(wR-leaver)/leaver:+.2f}%")
     print(f"amplitude growth rate d ln|c|/dt = {gi:+.3e} /M   (numerical dissipation if <0)")
     print(f"|c| range: {amp.min():.3e}..{amp.max():.3e}  ratio {amp.max()/amp.min():.2f} (probe beat gave ~3.3)")
     # per-frame table

@@ -3,8 +3,8 @@
 sequence of GRChombo plot files -> GIF (+ a static filmstrip PNG).
 
 The l=m=1 mode is phi ~ Re[(x+iy) e^{-i omega t}] e^{-r/2a0}: a +/- dipole
-circling the BH once per 2*pi*m/omega_R (~21.2 M at alpha=0.3). Watching the
-pattern lap at the measured omega_R is a visual cross-check of the mode identity.
+circling the BH once per 2*pi*m/E_nlm (~21.2 M at alpha=0.3). Watching the
+pattern lap at the measured E_nlm is a visual cross-check of the mode identity.
 
 Run (grviz env):
     grviz/bin/python viz/cloud_movie.py 'hdf5_wRtest/wRtestp_*.hdf5' \
@@ -48,7 +48,7 @@ def main():
     ap.add_argument("--spin", type=float, default=0.9, help="a (horizon marker)")
     args = ap.parse_args()
 
-    om = args.alpha * (1 - args.alpha**2 / 8)      # hydrogenic omega_R for labels
+    om = args.alpha * (1 - args.alpha**2 / 8)      # hydrogenic E_nlm for labels
     T_pat = 2 * np.pi / om
     r_plus = 1 + np.sqrt(1 - args.spin**2)
 
@@ -79,7 +79,7 @@ def main():
         ax.text(0.03, 0.97, f"t = {t:6.1f} M", transform=ax.transAxes,
                 fontsize=10, color=INK, va="top",
                 bbox=dict(fc=SURFACE, ec="none", alpha=0.8))
-        ax.text(0.03, 0.03, f"pattern period $2\\pi/\\omega_R \\approx {T_pat:.0f}\\,$M",
+        ax.text(0.03, 0.03, f"pattern period $2\\pi/\E_{nlm} \\approx {T_pat:.0f}\\,$M",
                 transform=ax.transAxes, fontsize=8, color=INK2, va="bottom",
                 bbox=dict(fc=SURFACE, ec="none", alpha=0.8))
         cb = fig.colorbar(im, ax=ax, shrink=0.85)

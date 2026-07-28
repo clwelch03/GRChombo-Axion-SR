@@ -13,7 +13,7 @@
 //! extraction spheres, giving the outward energy flux F(r) through each
 //! radius. Appends one row [time, F(r_1), F(r_2), ...] per call.
 //! Superradiance check: F(r_inner) > 0 (energy leaving the BH) while
-//! F(r_outer) ~ 0 (bound mode), and omega_I = F(r_inner) / (2 E_cloud).
+//! F(r_outer) ~ 0 (bound mode), and Gamma_nlm = F(r_inner) / (2 E_cloud).
 class FluxExtraction : public SphericalExtraction
 {
   public:

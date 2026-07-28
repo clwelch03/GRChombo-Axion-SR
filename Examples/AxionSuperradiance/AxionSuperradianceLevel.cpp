@@ -234,7 +234,7 @@ void AxionSuperradianceLevel::specificPostTimeStep()
 #endif
 
     // Cloud energy + horizon flux for the superradiant growth rate:
-    // omega_I = F(r_inner) / (2 E_cloud). E_cloud integrates c_rhoE over the
+    // Gamma_nlm = F(r_inner) / (2 E_cloud). E_cloud integrates c_rhoE over the
     // shell between the innermost and outermost extraction radii; F comes
     // from FluxExtraction on each sphere. Energy balance check:
     // dE/dt = F(r_in) - F(r_out).
@@ -288,7 +288,7 @@ void AxionSuperradianceLevel::specificPostTimeStep()
     }
 
     // Record phi(t), Pi(t) at a fixed probe point once per coarse step, so we
-    // can extract the cloud oscillation frequency omega_R offline.
+    // can extract the cloud oscillation frequency E_nlm offline.
     if (m_level == 0)
     {
         fillAllGhosts();

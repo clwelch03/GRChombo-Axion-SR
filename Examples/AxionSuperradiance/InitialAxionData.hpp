@@ -24,9 +24,9 @@
 //! circular state is
 //!     psi_{n,l,l} ~ r^l e^{-r/(n a0)} Y_ll ~ (x+iy)^l e^{-r/(n a0)},
 //! with Bohr radius a0 = 1/(M mu^2) = M/alpha^2. Writing phi = Re[sum_l A_l psi_l]
-//! and Pi = Re[-i sum_l A_l omega_l psi_l] = sum_l A_l omega_l Im[psi_l] gives a
+//! and Pi = Re[-i sum_l A_l E_nll psi_l] = sum_l A_l E_nll Im[psi_l] gives a
 //! superposition of lumps, each rotating prograde at its own frequency
-//!     omega_l = mu (1 - alpha^2 / (2 n^2)),  n = l+1,
+//!     E_nll = mu (1 - alpha^2 / (2 n^2)),  n = l+1,
 //! so the total cloud beats/precesses at the mode difference frequencies -- the
 //! multiply-occupied "gravitational molecule".
 class InitialAxionData
@@ -120,7 +120,7 @@ class InitialAxionData
     const double m_dx;
     const params_t m_params; //!< The matter initial condition params
     double m_a0;             //!< Bohr radius a0 = 1/(M mu^2)
-    std::array<double, NUM_MODES> m_omega; //!< Per-mode frequencies omega_l
+    std::array<double, NUM_MODES> m_omega; //!< Per-mode frequencies E_nll
 };
 
 #endif /* INITIALAXIONDATA_HPP_ */

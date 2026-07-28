@@ -8,8 +8,8 @@
 \usepackage{booktabs}
 \usepackage{parskip}
 
-\newcommand{\wR}{\omega_R}
-\newcommand{\wI}{\omega_I}
+\newcommand{\wR}{E_{nlm}}
+\newcommand{\wI}{\Gamma_{nlm}}
 \newcommand{\al}{\alpha}
 
 \title{\vspace{-2.5em}Project 1.2-A: linear superradiant rates of a scalar cloud
@@ -27,9 +27,10 @@ A massive scalar field around a spinning black hole (BH) forms hydrogen-like
 bound states---a ``gravitational atom''---labelled $|n\,\ell\,m\rangle$, with the
 gravitational fine-structure constant $\al = M\mu$ ($\mu$ the scalar mass, $M$
 the BH mass, $G=c=\hbar=1$). Because the horizon absorbs, the frequencies are
-complex, $\omega = \wR + i\wI$: $\wR$ is the oscillation frequency and $\wI$ the
-growth rate. For a co-rotating mode with $\wR < m\,\Omega_H$ the mode extracts
-rotational energy from the BH and grows---\emph{superradiance}.
+complex, $\omega_{nlm} = \wR + i\wI$ (notation of arXiv:2412.03655; time
+dependence $e^{-i\omega t}$): $\wR$ is the real oscillation frequency / energy
+level and $\wI$ the growth rate. For a co-rotating mode with $\wR < m\,\Omega_H$,
+$\wI>0$ and the mode extracts rotational energy from the BH and grows---\emph{superradiance}.
 
 The aim of Project 1.2-A is to measure $\wR$ and $\wI$ of the fastest-growing
 mode $|2\,1\,1\rangle$ in full $3{+}1$D numerical relativity (NR) and benchmark

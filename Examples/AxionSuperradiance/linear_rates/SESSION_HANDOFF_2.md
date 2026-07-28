@@ -13,11 +13,11 @@ Cross-session memory: `~/.claude/projects/-global-scratch-...-Axion-SR/memory/`
 
 ## 1. One-paragraph orientation
 
-We measure the linear superradiant frequencies (ω_R, ω_I) of the |2,1,1> scalar
+We measure the linear superradiant frequencies (E_nlm, Gamma_nlm) of the |2,1,1> scalar
 cloud on a Kerr BH (a=0.9) in full 3+1D GRChombo and benchmark vs the exact
 continued-fraction (Leaver/Dolan) values — Project 1.2's deliverable #1,
-especially at large α where the hydrogenic expansion fails. **ω_R is DONE**
-(agrees with Leaver to −0.04%). **ω_I is the open, novel, make-or-break piece.**
+especially at large α where the hydrogenic expansion fails. **E_nlm is DONE**
+(agrees with Leaver to −0.04%). **Gamma_nlm is the open, novel, make-or-break piece.**
 
 ---
 
@@ -49,7 +49,7 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ## 3. What is DONE and solid
 
-- **ω_R validated to −0.04% vs Leaver** (α=0.3, a=0.9, test-field A=3e-4).
+- **E_nlm validated to −0.04% vs Leaver** (α=0.3, a=0.9, test-field A=3e-4).
   Milestone 1 essentially closed; the corrected α-sweep is being analyzed (§5).
 - **Leaver solver** `leaver.py` (Dolan 2007, mpmath) + `reference_grid.csv`.
   Gotcha: Muller root-finder needs 3 tightly-clustered seeds.
@@ -57,32 +57,32 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
   param, hydrogenic fallback). Tables from `leaver_eigenfunction.py --dump-table`
   in `eigenmode_a0XX_a90.tab` (α=0.15,0.25,0.30,0.35,0.40,0.45,0.50 exist).
   Gotcha: table lookup can't vectorise → `compute(Cell<double>)` + `disable_simd()`.
-- **Mode-projection ω_R estimator** `../viz/mode_project.py` — beat-free (radial
+- **Mode-projection E_nlm estimator** `../viz/mode_project.py` — beat-free (radial
   overtones are orthogonal to the fundamental). REQUIRES plot files, so keep
   `plot_interval` on (every ~5–25 M) for any run you'll project. Usage:
   `$GRVIZ viz/mode_project.py <table.tab> "hdf5_DIR/PREFIXp_*.3d.hdf5" --a 0.9 --level 0 --tmin 40`.
 - **Fixed-background mode** param `evolve_metric = 0` — zeroes the RHS of all
   CCZ4 vars, freezing the metric at analytic Kerr; only φ,Π evolve. On this
-  stationary slice ∂_t is exactly Killing (used for the ω_I energy-balance test).
-- **ω_I flux machinery** `../CloudEnergyDiagnostics.hpp` + `../FluxExtraction.hpp`
+  stationary slice ∂_t is exactly Killing (used for the Gamma_nlm energy-balance test).
+- **Gamma_nlm flux machinery** `../CloudEnergyDiagnostics.hpp` + `../FluxExtraction.hpp`
   (writes `data*/flux.dat`, `cloud_energy.dat`). VERIFIED CORRECT: on a fixed
   background the balance dE/dt = F_in − F_out holds to corr 0.999. Gotcha:
   `write_integrals` PREPENDS data_path — pass a bare filename.
 
 ## 4. The headline findings (don't re-learn these)
 
-1. **The old ~−2.5% ω_R deficit was CLOUD BACKREACTION.** At the former standard
+1. **The old ~−2.5% E_nlm deficit was CLOUD BACKREACTION.** At the former standard
    amplitude A=1e-3 the cloud is a few–15% of M (not a test field), and its
-   self-gravity shifts ω_R. It vanishes as A→0 (A=3e-4 → −0.04%) and freezing the
+   self-gravity shifts E_nlm. It vanishes as A→0 (A=3e-4 → −0.04%) and freezing the
    metric removes it (+0.61%). NOT seed, NOT gauge, NOT box, NOT resolution.
    **Use A≈3e-4 (or the physical M_cloud/M ~ αΔa/m ~ few×1e-3) for benchmarks.**
-2. **ω_I is a genuinely separate, still-open problem — the crux.** Cannot use
-   amplitude growth (e-fold ~1e7 M). Via horizon flux ω_I = F(r_in)/2E_cloud the
+2. **Gamma_nlm is a genuinely separate, still-open problem — the crux.** Cannot use
+   amplitude growth (e-fold ~1e7 M). Via horizon flux Gamma_nlm = F(r_in)/2E_cloud the
    machinery is verified (balance 0.999) BUT the superradiant signal (~4e-9) is
    buried ~1000× under a **secular** flux (~5e-6) from the continuum Leaver mode
    not being an exact eigenmode of the finite-difference operator (it slowly
    relaxes even on a frozen background). Because it's secular, longer runs do NOT
-   average it away. See PROGRESS.md "omega_I diagnostic" and the report.
+   average it away. See PROGRESS.md "Gamma_nlm diagnostic" and the report.
 3. **Methodological lesson: we narrowed the candidate list too early, twice**
    (blamed seed contamination, then local gauge). Enumerate the full space
    (gauge, box, dispersion, background drift, backreaction, transient) and test.
@@ -91,13 +91,13 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ## 5. Jobs running / just-finished RIGHT NOW (2026-07-28)
 
-- **ω_R sweep (DONE, being analyzed): `sweep025/035/040/045/050`** at A=1e-4,
+- **E_nlm sweep (DONE, being analyzed): `sweep025/035/040/045/050`** at A=1e-4,
   eigenmode seed, evolving bg, L=128, plots on, reached t~200–219. Plus the
   α=0.30 point (`data_amp1e4`, +0.20%). Analysis command: `mode_project.py` each,
-  compare to `reference_grid.csv` / Leaver. **Corrected NR-vs-Leaver ω_R(α) table
+  compare to `reference_grid.csv` / Leaver. **Corrected NR-vs-Leaver E_nlm(α) table
   → see bottom of this file (being filled in).**
 - **wI040 / wI045 / wI050 (RUNNING, jobs 24264334-6, submitted 07-27, ~19 h in,
-  t≈830/2340/2690 of 3000):** long EVOLVING-background ω_I runs at α=0.40/0.45/0.50
+  t≈830/2340/2690 of 3000):** long EVOLVING-background Gamma_nlm runs at α=0.40/0.45/0.50
   (these are NON-superradiant / decaying — above the a=0.9 band edge α≤0.30),
   A=1e-4, 5 extraction radii r=2..60. Purpose (per params comment): test whether a
   ~300 M transient explains a "20–80% excess" in the flux. **These directly test
@@ -111,14 +111,14 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ## 6. THE IMMEDIATE NEXT TASKS (priority order)
 
-1. **Finish the corrected ω_R(α) sweep table** (mode-project the sweep runs;
+1. **Finish the corrected E_nlm(α) sweep table** (mode-project the sweep runs;
    table at bottom). Then extend to low α: α=0.15 (needs L=256, cloud peak
    2a0=89 M; table `eigenmode_a015_a90.tab` exists) and α=0.20, with A rescaled
    for a small M_cloud/M. The payoff: at α=0.45–0.50 hydro-vs-Leaver diverges
    >1% and NR can side with Leaver, mapping where the perturbative expansion
    fails. This is the real Milestone-1 deliverable (the old sweep table is
    SUPERSEDED — backreaction + beat contaminated).
-2. **ω_I — the make-or-break, novel deliverable.** The blocker is the
+2. **Gamma_nlm — the make-or-break, novel deliverable.** The blocker is the
    discretization-relaxation flux (~1000× the signal, secular). Three levers,
    in rough order of promise:
    (a) **higher near-horizon resolution** (ml=6+) — the relaxation is a
@@ -138,7 +138,7 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ## 7. Loose ends / uncommitted state (as of this handoff)
 
-- **PROGRESS.md has uncommitted edits** (the ω_I diagnostic entry) — commit it.
+- **PROGRESS.md has uncommitted edits** (the Gamma_nlm diagnostic entry) — commit it.
 - **The two scoping docs are STILL STALE and NOT yet updated** (two attempts were
   interrupted). Fix in `../PROJECT_1.2_SCOPING.md` ("backreaction negligible
   (East 2017)" → needs the caveat that it depends on choosing A small enough;
@@ -165,10 +165,10 @@ loop or just re-check `squeue`/`sacct` on the next turn. Big runs: N=64/L=128 is
 
 ---
 
-## 9. Corrected ω_R(α) sweep — NR vs Leaver (A=1e-4 test field, mode-projected)
+## 9. Corrected E_nlm(α) sweep — NR vs Leaver (A=1e-4 test field, mode-projected)
 
 Done 2026-07-28 (`mode_project.py` on `hdf5_sweep0XX/` + `data_amp1e4` for α=0.30).
-a=0.9 throughout. Hydrogenic ω_R = α(1−α²/8).
+a=0.9 throughout. Hydrogenic E_nlm = α(1−α²/8).
 
 | α | NR (proj) | Leaver | hydrogenic | **NR−Leaver** | hydro−Leaver |
 |---|---|---|---|---|---|

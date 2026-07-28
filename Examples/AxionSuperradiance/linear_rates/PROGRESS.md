@@ -3,7 +3,7 @@
 Status record of what's actually been built/run, as of 2026-07-15. The *plan*
 lives in [../PROJECT_1.2A_LINEAR_RATES.md](../PROJECT_1.2A_LINEAR_RATES.md); this
 file tracks what's done. Goal: extract the n=2, l=m=1 superradiant frequencies
-(omega_R, omega_I) of a scalar cloud on a single Kerr BH in full 3+1D and
+(E_nlm, Gamma_nlm) of a scalar cloud on a single Kerr BH in full 3+1D and
 benchmark against the continued-fraction (Leaver) reference. Exploratory
 side-strand; primary focus is still reproducing arXiv:2510.17967.
 
@@ -27,32 +27,34 @@ approximation stops being trustworthy (which is precisely why we want NR here).
 
 **Quasi-bound, not bound: why the frequency is complex.** A true bound state
 would oscillate forever. Here the horizon is a one-way membrane, so the state
-slowly leaks through it and the frequency picks up an imaginary part:
+slowly leaks through it and the frequency picks up an imaginary part. We follow
+the notation of arXiv:2412.03655 (with time dependence e^{-i omega t}):
 
-    omega = omega_R + i omega_I,     field ~ e^{-i omega t}
+    omega_nlm = E_nlm + i Gamma_nlm,     field ~ e^{-i omega_nlm t}
 
-- **omega_R** — the oscillation frequency. Near mu for small alpha, with a
-  binding-energy correction: omega_R ~ mu (1 - alpha^2 / 2n^2). This is the
-  "energy level" of the atom.
-- **omega_I** — the growth (>0) or decay (<0) rate. Sign is the whole story.
+- **E_nlm** — the real part: the oscillation frequency / energy level. Near mu
+  for small alpha, with a binding-energy correction: E_nlm ~ mu (1 - alpha^2 /
+  2n^2). (This is what earlier notes called omega_R.)
+- **Gamma_nlm** — the imaginary part: the growth (>0) or decay (<0) rate. Sign is
+  the whole story; Gamma>0 (growth) requires m*Omega_H > E_nlm. (Earlier: omega_I.)
 
-**Superradiance: why omega_I can be positive.** For a co-rotating mode
+**Superradiance: why Gamma_nlm can be positive.** For a co-rotating mode
 (m > 0) on a spinning BH, if
 
-    omega_R  <  m * Omega_H,     Omega_H = a / (2 M r_+)  (horizon angular velocity)
+    E_nlm  <  m * Omega_H,     Omega_H = a / (2 M r_+)  (horizon angular velocity)
 
 then the energy flux through the horizon is *outward*: the mode extracts rotational
 energy from the black hole and grows exponentially. This is the black-hole analogue
 of the Penrose process / Zel'dovich amplification. Above that threshold the mode is
 absorbed and decays instead. At a=0.9 the band is alpha <~ 0.30; the threshold
-condition omega_R = m Omega_H is exactly what our reference grid brackets.
+condition E_nlm = m Omega_H is exactly what our reference grid brackets.
 
-**Why omega_I is brutally hard numerically.** The growth is astronomically slow
+**Why Gamma_nlm is brutally hard numerically.** The growth is astronomically slow
 compared to the oscillation: at alpha=0.3, a=0.9 the true rate is
-omega_I ~ 1.5e-8 / M, i.e. an e-folding time of ~1e7 M, while one oscillation
+Gamma_nlm ~ 1.5e-8 / M, i.e. an e-folding time of ~1e7 M, while one oscillation
 takes ~21 M. No 3+1D simulation will ever run long enough to watch the cloud
-grow. That is why omega_I must be measured as a *local horizon energy flux*
-(omega_I = F(r_inner) / 2 E_cloud) rather than from amplitude growth — see
+grow. That is why Gamma_nlm must be measured as a *local horizon energy flux*
+(Gamma_nlm = F(r_inner) / 2 E_cloud) rather than from amplitude growth — see
 Milestone 2 — and why any spurious numerical dissipation (which is ~10^4x
 larger) has to be understood before the real signal is visible.
 
@@ -72,7 +74,7 @@ demand the rare **minimal** solution, which exists only for special complex
 omega. The condition for the minimal solution to exist can be written as an
 infinite **continued fraction** set to zero, and the quasi-bound-state
 frequencies are precisely its roots. So: build the continued fraction, root-find
-in the complex omega plane, and you get omega_R and omega_I to arbitrary
+in the complex omega plane, and you get E_nlm and Gamma_nlm to arbitrary
 precision. `leaver.py` does this (Dolan 2007, arXiv:0705.2880, eqs 33-46, which
 specialises Leaver to the *massive* scalar case) with mpmath.
 
@@ -103,16 +105,16 @@ conclusions were later overturned. The answers, as of 2026-07-28:
 
 | question | answer |
 |---|---|
-| omega_R vs Leaver | **DONE — agrees to -0.04%** at alpha=0.3, a=0.9, A=3e-4 |
+| E_nlm vs Leaver | **DONE — agrees to -0.04%** at alpha=0.3, a=0.9, A=3e-4 |
 | what caused the old ~-2.5% deficit | **cloud backreaction** (A=1e-3 gives M_cloud/M~0.16, so it was never a test field) |
-| how to measure omega_R properly | **mode projection** (`../viz/mode_project.py`), not a single-point probe |
-| omega_I | **still open (the crux)** — machinery VERIFIED (balance 0.999) but signal buried ~1000x under a secular discretization-relaxation flux |
-| the omega_R(alpha) sweep | **REDONE** at A=1e-4 — NR tracks Leaver at ~+0.2% flat, alpha=0.25-0.50 (see "Corrected ... sweep" below); old table superseded |
+| how to measure E_nlm properly | **mode projection** (`../viz/mode_project.py`), not a single-point probe |
+| Gamma_nlm | **still open (the crux)** — machinery VERIFIED (balance 0.999) but signal buried ~1000x under a secular discretization-relaxation flux |
+| the E_nlm(alpha) sweep | **REDONE** at A=1e-4 — NR tracks Leaver at ~+0.2% flat, alpha=0.25-0.50 (see "Corrected ... sweep" below); old table superseded |
 
 Superseded along the way, each banner-marked in place below: "the deficit is
 numerical dispersion / window length / gauge settling" (no), "resolution is
 converged, so it's a pure measurement systematic" (that null used the
-contaminated probe), "the eigenmode seed will fix both omega_R and omega_I"
+contaminated probe), "the eigenmode seed will fix both E_nlm and Gamma_nlm"
 (it fixed neither headline number), and "the deficit is either global gauge or
 finite box" (neither). The methodological lesson — we narrowed the candidate
 list too early, repeatedly — is written up in SESSION_HANDOFF.md §4.
@@ -125,7 +127,7 @@ Sections marked **[SUPERSEDED]** are kept for the record, not as guidance.
 Reference-value solver for Kerr massive-scalar quasi-bound states — the
 Project 1.1 *linear input*. Implements Dolan 2007 (arXiv:0705.2880) eqs 33-46,
 M=1 units (mu=alpha), arbitrary precision via mpmath.
-- Returns complex omega = omega_R + i*omega_I for the (n,l,m) bound state
+- Returns complex omega_nlm = E_nlm + i*Gamma_nlm for the (n,l,m) bound state
   (default n=2, l=m=1, the fastest superradiant mode).
 - Coefficients c0..c4 verified against the paper text (not just an AI extraction).
 - **Implementation gotcha:** the Muller root-finder must be seeded with 3
@@ -135,30 +137,30 @@ M=1 units (mu=alpha), arbitrary precision via mpmath.
 **Validation (all pass):**
 | test | result |
 |---|---|
-| omega_R -> hydrogenic mu(1-alpha^2/8), small alpha | matches to <0.02% |
-| sign of omega_I flips at superradiant threshold omega_R=m*Omega_H | a=0 decays, a>=0.9 grows ✓ |
+| E_nlm -> hydrogenic mu(1-alpha^2/8), small alpha | matches to <0.02% |
+| sign of Gamma_nlm flips at superradiant threshold E_nlm=m*Omega_H | a=0 decays, a>=0.9 grows ✓ |
 | small-alpha growth-rate slope | ~8 (Detweiler (mu M)^{4l+4}) ✓ |
-| **peak omega_I at a=0.99** | **1.518e-7 at alpha=0.42 = Dolan's quoted 1.5e-7** ✓ |
+| **peak Gamma_nlm at a=0.99** | **1.518e-7 at alpha=0.42 = Dolan's quoted 1.5e-7** ✓ |
 
 Run: `<gwenv>/bin/python leaver.py --validate`  or
 `... leaver.py --alpha 0.4 --a 0.9` for a single frequency.
 (gwenv = /global/scratch/projects/pc_heptheory/clwelch/software/envs/gwenv)
 
 ### 2. Reference grid ✅  (`reference_grid.py` -> `reference_grid.csv`)
-omega_R, omega_I over a in {0.7,0.9,0.99} x alpha in {0.20..0.50}. The benchmark
+E_nlm, Gamma_nlm over a in {0.7,0.9,0.99} x alpha in {0.20..0.50}. The benchmark
 targets for the NR sweep. Key facts:
-- omega_R is ~spin-independent (~alpha*(1-alpha^2/8)); e.g. omega_R(alpha=0.3)=0.29630.
-- Superradiant band (omega_I>0): a=0.7 -> alpha<=0.20; a=0.9 -> alpha<=0.30;
+- E_nlm is ~spin-independent (~alpha*(1-alpha^2/8)); e.g. E_nlm(alpha=0.3)=0.29630.
+- Superradiant band (Gamma_nlm>0): a=0.7 -> alpha<=0.20; a=0.9 -> alpha<=0.30;
   a=0.99 -> alpha<=0.40.
 - Cloud peak 2*a0 = 2/alpha^2 fits an L=128 box for all alpha>=0.20.
 
 ### 3. Single-BH NR setup confirmed ✅
 The existing `Examples/AxionSuperradiance` example needs no code changes for the
-omega_R sweep:
+E_nlm sweep:
 - `scalar_amplitude` seeds ONLY the l=m=1 (|211>) mode; |322>,|433> default to 0
   -> already a single clean mode.
 - The phi(t) probe auto-places at the cloud peak 2*a0 from alpha.
-- Sweep = vary `scalar_mass` (=alpha) and `kerr_spin`; extract omega_R by FFT of
+- Sweep = vary `scalar_mass` (=alpha) and `kerr_spin`; extract E_nlm by FFT of
   `data*/phi_probe.dat` (viz/extract_frequency.py).
 
 ## Chronological log (2026-07-15 .. 07-24)
@@ -166,14 +168,14 @@ omega_R sweep:
 *Milestones 1 and 2 were both worked in this window; the state table above is
 the current summary. Read this log for how we got there, not for conclusions.*
 
-### Milestone 1: omega_R sweep at a=0.9  [SUPERSEDED]
+### Milestone 1: E_nlm sweep at a=0.9  [SUPERSEDED]
 
 > **[SUPERSEDED]** Every diagnosis of the -2.3% deficit in this section (numerical
 > dispersion, short window, gauge settling, seed relaxation) is wrong. The cause
 > was cloud backreaction — see "RESOLVED (2026-07-24)" below.
 - **Validation point run + CORRECTED analysis (2026-07-15):** alpha=0.3, a=0.9
   (job 23989590, TIMEOUT at t~240 M — fine, ~9 usable periods after tmin=50).
-  **Honest result: omega_R(NR) = 0.2894, i.e. -2.3% below Leaver 0.29630.**
+  **Honest result: E_nlm(NR) = 0.2894, i.e. -2.3% below Leaver 0.29630.**
   An initial "+0.45% (0.29762)" claim from extract_frequency.py's FFT peak was a
   COARSE-BIN ARTIFACT: with a ~190 M window the raw FFT bins are 2pi/190=0.033
   wide and 0.29762 is exactly bin 9. A Hann-windowed, 16x zero-padded FFT peaks
@@ -183,13 +185,13 @@ the current summary. Read this log for how we got there, not for conclusions.*
   systematic to pin down (leading suspects: numerical dispersion -> convergence
   test; short-window envelope-drift bias from the relaxing hydrogenic seed ->
   longer run; residual gauge settling -> multi-radius probes; see viz).
-  NOTES: (i) the fit's "omega_I=2.4e-3 growth" is the hydrogenic seed relaxing,
+  NOTES: (i) the fit's "Gamma_nlm=2.4e-3 growth" is the hydrogenic seed relaxing,
   NOT superradiance (true rate 1.5e-8) — flux method still required for
   Milestone 2. (ii) Visualization of both pipelines (phi(t) -> FFT vs Leaver CF
   residual root): `validation_viz.py` -> `validation_wR_a030.png`.
 - **Full sweep LAUNCHED (2026-07-15):** alpha in {0.20,0.25,0.35,0.40,0.45,0.50}
   at a=0.9, jobs 23999128/130/136/137/138/139 (1 node, 2h each). On completion:
-  FFT each `data_wR_a90_a*/phi_probe.dat`, build NR-vs-Leaver omega_R(alpha)
+  FFT each `data_wR_a90_a*/phi_probe.dat`, build NR-vs-Leaver E_nlm(alpha)
   table against `reference_grid.csv`. NB all sweep points carry the ~1-2%
   short-window systematic below until the discriminating runs land.
 - **Discriminating runs for the -2.3% deficit LAUNCHED (2026-07-16):**
@@ -209,7 +211,7 @@ the current summary. Read this log for how we got there, not for conclusions.*
   Leaver CF residual |f(omega)| with the bound-state root + overtone tower).
 
 ### While-waiting work (2026-07-16)
-- `sweep_analysis.py` staged: windowed-FFT omega_R per sweep run -> NR-vs-Leaver
+- `sweep_analysis.py` staged: windowed-FFT E_nlm per sweep run -> NR-vs-Leaver
   table (`sweep_results.csv`) + figure (`sweep_wR_vs_leaver.png`). One command
   when the sweep jobs land.
 - `viz/extract_frequency.py` FIXED: FFT now 32x zero-padded (peak was quantized
@@ -222,11 +224,11 @@ the current summary. Read this log for how we got there, not for conclusions.*
   true profile peaks at ~19 M (inside the hydrogenic 2a0=22.2) and is more
   compact; **|<hyd|true>|^2 = 0.990 -> the hydrogenic seed injects ~1.0% norm
   (~10% amplitude) contamination** — quantitatively consistent with the movie's
-  lobe wobble and the ±1% window-to-window omega_R wander. Plot:
+  lobe wobble and the ±1% window-to-window E_nlm wander. Plot:
   `eigenfunction_a030.png`. Upgrade path: tabulate R(r) -> feed InitialAxionData
   (mind BL->quasi-isotropic mapping near the horizon; bulk dominates).
 
-### Milestone 1 RESULTS (2026-07-16): omega_R(alpha) sweep at a=0.9  [SUPERSEDED]
+### Milestone 1 RESULTS (2026-07-16): E_nlm(alpha) sweep at a=0.9  [SUPERSEDED]
 
 > **[SUPERSEDED]** The table below is doubly contaminated (backreaction at
 > A=1e-3 + single-point-probe beat). Detail in the WARNING block on the table.
@@ -234,7 +236,7 @@ the current summary. Read this log for how we got there, not for conclusions.*
 All 6 sweep jobs + validation point analyzed (`sweep_analysis.py` ->
 `sweep_results.csv`, `sweep_wR_vs_leaver.png`):
 
-| alpha | omega_NR | omega_Leaver | diff |
+| alpha | E_NR | E_Leaver | diff |
 |---|---|---|---|
 | 0.20 | 0.17772 | 0.19896 | -10.7% |
 | 0.25 | 0.23405 | 0.24792 | -5.6% |
@@ -246,7 +248,7 @@ All 6 sweep jobs + validation point analyzed (`sweep_analysis.py` ->
 
 >>> **WARNING (2026-07-24): THIS ENTIRE TABLE IS SUPERSEDED.** It was run at
 >>> A=1e-3, where the cloud carries M_cloud/M ~ 0.16 and backreaction shifts
->>> omega_R by ~-1.6% on its own; the points are also single-window
+>>> E_nlm by ~-1.6% on its own; the points are also single-window
 >>> single-point-probe values, so they carry the beat systematic too. Redo the
 >>> sweep at A~3e-4 with mode projection. See "RESOLVED" below.
 
@@ -258,7 +260,7 @@ where perturbative expansions are least reliable" regime Project 1.2 targets.
 
 **The deficit grows smoothly toward small alpha (-10.7% at 0.20).** Two effects
 scale badly there, both understood and fixable: (i) few observed periods
-(T=2pi/omega_R grows; alpha=0.2 had only ~4.3 usable periods -> spectral line
+(T=2pi/E_nlm grows; alpha=0.2 had only ~4.3 usable periods -> spectral line
 unresolved); (ii) cloud-vs-box: 2a0=2/alpha^2=50 M at alpha=0.2 vs half-box 64 M
 -> mode truncated by the boundary. Small-alpha points need longer runs AND a
 bigger box (L=256) to be meaningful; the alpha=0.3 long/hires runs (in flight)
@@ -272,14 +274,14 @@ will apportion window-vs-resolution.
 > turn out not to be the culprit, but for a different reason: the low-amplitude
 > runs recover Leaver at the same ml=5.)
 hires twin (ml=6, job 23999447, COMPLETED, same t=240 window):
-omega_R = 0.289628 (-2.25%) vs baseline ml=5 0.289357 (-2.34%). Halving dx moved
+E_nlm = 0.289628 (-2.25%) vs baseline ml=5 0.289357 (-2.34%). Halving dx moved
 the deficit by only 0.09 pp; 4th-order discretization would have shrunk it ~16x.
 **Resolution is converged at ml=5 (discretization component <~0.1%); the -2.3%
 deficit is a TIME-DOMAIN systematic** (short window / contamination beats /
 settling). Long run (t=2000, job 23999446) is the decisive test — prediction:
-omega_R -> 0.2963 as the window grows.
+E_nlm -> 0.2963 as the window grows.
 
-### Milestone 2 build (2026-07-16): omega_I flux machinery IMPLEMENTED
+### Milestone 2 build (2026-07-16): Gamma_nlm flux machinery IMPLEMENTED
 `CloudEnergyDiagnostics.hpp` (c_rhoE conserved-energy density, zeroed outside
 the shell [r_in,r_out]; c_fluxE radial flux density, all metric factors inside;
 derivation: E = int sqrt(gamma)(alpha rho - beta.S), -T^i_t = alpha S^i -
@@ -302,12 +304,12 @@ right. Commit M2 only after that passes.
 
 > **[SUPERSEDED]** Item 1's "beat-limited to +-2-3%" is real but was only
 > ~0.9pp of the deficit, and is now solved outright by mode projection. Item 3's
-> conclusion that the eigenmode seed is REQUIRED for omega_I is wrong — the seed
+> conclusion that the eigenmode seed is REQUIRED for Gamma_nlm is wrong — the seed
 > did not change the inner flux at all.
 1. ~~Window-systematic prediction CONFIRMED... deficit collapses monotonically~~
    **WRONG -- corrected 2026-07-16 late (full t=2000 run):** the interim
    [50,240]->[50,660] "-2.25 -> -0.46%" rise was NOT convergence, it was one arm
-   of a BEAT. Full run + sliding 400-M windows: omega_R OSCILLATES between -2%
+   of a BEAT. Full run + sliding 400-M windows: E_nlm OSCILLATES between -2%
    and +3% vs Leaver (does not settle). Envelope FFT: **T_beat ~= 1950 M ~ the
    whole run**, so even t=2000 covers ~1 beat and no estimator averages it out.
    Full-run estimators all land HIGH: accumulated-phase +1.75%, zero-crossing
@@ -318,19 +320,19 @@ right. Commit M2 only after that passes.
    (hires null holds) so this is pure measurement systematic, not physics.
    COROLLARY: the Milestone-1 sweep "<=0.4% at large alpha" claim is NOT safe --
    those were single ~200 M windows, possibly beat-phase coincidences; their
-   per-alpha beat periods are unchecked. The omega_R deliverable needs redoing
+   per-alpha beat periods are unchecked. The E_nlm deliverable needs redoing
    with the eigenmode seed (below). Angular Y_lm filtering does NOT help: the
    contaminants share l=m=1 and differ only radially -> must seed the correct
-   R(r). Same fix omega_I needs.
+   R(r). Same fix Gamma_nlm needs.
 2. **M2 energy balance: NO factor bug.** Cumulative check from t0=50:
    Delta_E / int(F_in-F_out)dt = 1.06 -> 1.30 -> 1.24 -> 1.04 (t=75..148).
    The transient-era factor ~2 was the non-Killing gauge source as suspected;
    post-settling the identity holds to ~5-30% (wandering, ending 1.04),
    residuals consistent with continuing relaxation + oscillatory end effects.
-3. **omega_I measurement finding: seed junk swamps the signal.** Time-averaged
+3. **Gamma_nlm measurement finding: seed junk swamps the signal.** Time-averaged
    inner flux <F(r=2.5)> = -2.6 to -3.7e-6 (INWARD): the BH is absorbing the
    relaxing hydrogenic-seed junk. The superradiant signal is +3.0e-8 — 100x
-   smaller and opposite sign. CONSEQUENCE: extracting omega_I requires the
+   smaller and opposite sign. CONSEQUENCE: extracting Gamma_nlm requires the
    **Leaver-eigenfunction initial data** (raise mode overlap 99% -> ~99.99% so
    absorption of contamination drops below the superradiant trickle) and/or
    settling times of thousands of M. The eigenmode seed is now REQUIRED for
@@ -340,11 +342,11 @@ right. Commit M2 only after that passes.
 ### Eigenmode seed IMPLEMENTED + validated (2026-07-17)  [PARTLY SUPERSEDED]
 
 > **[SUPERSEDED]** The implementation and the negative result (the seed
-> does not fix omega_R or the flux) stand. Its closing diagnosis — that the cause
+> does not fix E_nlm or the flux) stand. Its closing diagnosis — that the cause
 > is either (A) global gauge-settling or (B) finite-box confinement — is WRONG on
 > both counts; it was backreaction. A textbook case of narrowing too early.
 Built the true-Leaver-eigenfunction seed the whole handoff pointed to, and it
-does NOT fix omega_R or omega_I the way §4 predicted. Details:
+does NOT fix E_nlm or Gamma_nlm the way §4 predicted. Details:
 
 **Implementation (done, verified):**
 - `leaver_eigenfunction.py --dump-table` writes a uniform-r_BL table of the
@@ -367,9 +369,9 @@ does NOT fix omega_R or omega_I the way §4 predicted. Details:
 data_wReig/, `eigenmode_validation_a030.png`):
 1. **Beat REDUCED, not eliminated.** Clean single tone; envelope wander down from
    the hydrogenic factor ~7 to ~3.3 (11% frac. std). E_cloud stable ~1.16.
-2. **omega_R UNCHANGED: -2.0 to -2.5% vs Leaver** (full-window accumulated phase
+2. **E_nlm UNCHANGED: -2.0 to -2.5% vs Leaver** (full-window accumulated phase
    [50,177] = 0.2903 = -2.01%). Essentially the same as the hydrogenic -2.34%.
-3. **omega_R is RADIUS-INDEPENDENT.** Fitted phi(t) at r=15,22,30,40,55 (from the
+3. **E_nlm is RADIUS-INDEPENDENT.** Fitted phi(t) at r=15,22,30,40,55 (from the
    plot files) all give -2.5%+-0.2%. Does NOT rise toward Leaver at large r ->
    **rules out local gauge (lapse<1) redshift.**
 4. **Inner flux still net INWARD:** <F(r=2.5)>_{t>80} ~ -5e-6, same sign/mag as
@@ -377,19 +379,19 @@ data_wReig/, `eigenmode_validation_a030.png`):
    transient. Superradiant +3e-8 not visible.
 
 **CONCLUSION (corrects §4 of the handoff):** the 1% hydrogenic contamination was
-real but is NOT the dominant cause of the -2.5% omega_R deficit or the inward
+real but is NOT the dominant cause of the -2.5% E_nlm deficit or the inward
 flux. The eigenmode seed cleaned up the ENVELOPE but left the headline numbers
 unchanged. The dominant systematic is radius-independent and seed-independent.
 Surviving suspects (both NOT the seed):
   (A) GLOBAL gauge/slicing time-settling -- test with a LONG run (t~2000, like
-      the hydrogenic wRlong) to see if omega_R -> Leaver and to beat-average;
+      the hydrogenic wRlong) to see if E_nlm -> Leaver and to beat-average;
   (B) FINITE-BOX / boundary confinement (mode has ~10% field amplitude at the
       L=128 half-box face) -- test with a bigger box (L=256).
 Multi-radius rules out only the LOCAL-lapse version of gauge, not (A).
 
 
-### RESOLVED (2026-07-24): the omega_R deficit was BACKREACTION, not seed/gauge/box
-Built two new tools + ran the decisive tests. **The long-standing -2.5% omega_R
+### RESOLVED (2026-07-24): the E_nlm deficit was BACKREACTION, not seed/gauge/box
+Built two new tools + ran the decisive tests. **The long-standing -2.5% E_nlm
 deficit is the scalar cloud's OWN SELF-GRAVITY at our standard amplitude.**
 
 **Tool 1 - mode projection** (`../viz/mode_project.py`): c(t)=int phi Psi* dV /
@@ -405,13 +407,13 @@ CCZ4 vars so metric+gauge stay frozen at the initial analytic Kerr; only phi,Pi
 evolve. VERIFIED frozen: chi(r=20)=0.9240162871 identical at t=0,100,195.
 
 **Decisive results (alpha=0.3, a=0.9, eigenmode seed, mode-projected):**
-| run | omega_R vs Leaver | d ln|c|/dt |
+| run | E_nlm vs Leaver | d ln|c|/dt |
 |---|---|---|
 | evolving background, A=1e-3 | -1.57% | -8.3e-4 |
 | FIXED background,   A=1e-3 | **+0.61%** | -2.7e-4 |
 
 **Amplitude sweep (evolving bg) - the smoking gun:**
-| A | E_cloud | omega_R vs Leaver |
+| A | E_cloud | E_nlm vs Leaver |
 |---|---|---|
 | 1e-3 | 1.1 | -1.6% |
 | 2e-3 | 4.5 | -8.8% |
@@ -434,27 +436,27 @@ mode. E_cloud does track physical mass (~7x overestimate vs the delta-chi value)
 
 **Still open / separate:** (i) residual **+0.6% on fixed background** = the real
 remaining systematic (box/dispersion), now cleanly isolated; (ii) the inner flux
-did NOT clean up on fixed background (-4.5e-6 vs -5.6e-6 evolving) -> **omega_I's
+did NOT clean up on fixed background (-4.5e-6 vs -5.6e-6 evolving) -> **Gamma_nlm's
 problem is genuinely separate**: near-horizon numerics, not gauge, not backreaction.
 
 **CONFIRMED (2026-07-24): test-field limit recovers Leaver.** A->0 benchmark,
 alpha=0.3, a=0.9, eigenmode seed, evolving background, mode-projected:
 
-| A | E_cloud | omega_R | vs Leaver | d ln|c|/dt |
+| A | E_cloud | E_nlm | vs Leaver | d ln|c|/dt |
 |---|---|---|---|---|
 | 1e-4 | 0.011 | 0.29689 | **+0.20%** | -2.8e-4 |
 | 3e-4 | 0.100 | 0.29619 | **-0.04%** | -3.5e-4 |
 | 1e-3 | 1.12  | 0.29163 | -1.57% | -8.3e-4 |
 | 2e-3 | 4.47  | 0.27025 | -8.79% | -1.0e-2 |
 
-**omega_R agrees with Leaver to -0.04% at A=3e-4** (4 parts in 1e4). The deficit
+**E_nlm agrees with Leaver to -0.04% at A=3e-4** (4 parts in 1e4). The deficit
 scales with cloud mass and vanishes as A->0, exactly as predicted. Two
 independent confirmations of the backreaction diagnosis: freezing the metric
 removes it BY CONSTRUCTION (+0.61%), lowering the amplitude removes it
 PHYSICALLY (-0.04%). Corroborated by a third observable: the dissipation rate
 falls -8.3e-4 -> ~-3e-4 as A drops, converging on the fixed-background -2.7e-4.
 
-**=> MILESTONE 1 (omega_R vs Leaver) IS DONE**, validated at sub-0.1%, and this
+**=> MILESTONE 1 (E_nlm vs Leaver) IS DONE**, validated at sub-0.1%, and this
 time it is not a beat-phase coincidence (the mode projection is beat-free).
 
 Notes: residual scatter ~+-0.2% (A=1e-4 gives +0.20%, A=3e-4 gives -0.04%) is the
@@ -463,10 +465,10 @@ The fixed-background +0.61% is slightly FURTHER from Leaver than the low-A
 evolving runs, i.e. its frozen gauge is not quite the stationary slicing; both
 are sub-1% and not worth chasing.
 
-**Next:** redo the omega_R(alpha) sweep at A~3e-4 (see the WARNING on the
+**Next:** redo the E_nlm(alpha) sweep at A~3e-4 (see the WARNING on the
 Milestone-1 table above - every point there is backreaction-contaminated).
 
-### Milestone 2 omega_I diagnostic (2026-07-24): machinery VERIFIED, blocker = relaxation S/N
+### Milestone 2 Gamma_nlm diagnostic (2026-07-24): machinery VERIFIED, blocker = relaxation S/N
 Fixed-background (`evolve_metric=0`), superradiant alpha=0.25 a=0.9, A=3e-4, five
 extraction spheres r=2.0/2.5/3.5/5.0/60. `data_wIfix025/`. Two decisive results:
 
@@ -493,7 +495,7 @@ the FD operator, not the continuum one); and a direct apparent-horizon mass/spin
 measurement that reads the absorbed flux and sidesteps the near-zone cancellation.
 Elaborated in `linear_rates_report.tex`/`.pdf`.
 
-### Corrected omega_R(alpha) sweep (2026-07-28): NR vs Leaver, test-field + beat-free
+### Corrected E_nlm(alpha) sweep (2026-07-28): NR vs Leaver, test-field + beat-free
 Redone at A=1e-4 (test field) with the eigenmode seed + mode projection, a=0.9.
 This REPLACES the superseded Milestone-1 table above. Hydro = alpha(1-alpha^2/8).
 
@@ -517,18 +519,18 @@ high-alpha divergence as physical. Data: `data_sweep0XX` / `data_amp1e4`.
 
 ## Next (not started)
 
-*omega_R is DONE (validated to -0.04% at A=3e-4; the old -2.5% was backreaction —
+*E_nlm is DONE (validated to -0.04% at A=3e-4; the old -2.5% was backreaction —
 resolved, not open). The remaining work:*
 
-- **Redo the omega_R(alpha) sweep at A~3e-4** with the eigenmode seed + mode
+- **Redo the E_nlm(alpha) sweep at A~3e-4** with the eigenmode seed + mode
   projection (plots ON). The existing Milestone-1 table is superseded
   (backreaction + beat). Then extend to LOW alpha (0.15, where hydro overlap is
   0.9999 so hydro is essentially exact -> NR should match) and HIGH alpha
   (~0.5-0.6, where hydro fails on frequency). NB alpha=0.15 needs L=256 (cloud
   peak 2a0=89 M) with the amplitude rescaled for equal cloud mass.
-- **Milestone 2 — omega_I via horizon flux (STILL OPEN, now the main blocker).**
+- **Milestone 2 — Gamma_nlm via horizon flux (STILL OPEN, now the main blocker).**
   The machinery is already built (`CloudEnergyDiagnostics.hpp`,
-  `FluxExtraction.hpp`, wired in `specificPostTimeStep`; omega_I = F(r_in)/2E).
+  `FluxExtraction.hpp`, wired in `specificPostTimeStep`; Gamma_nlm = F(r_in)/2E).
   The problem is the measurement: the inner flux sits at ~-5e-6 (net INWARD)
   vs the superradiant target +1.5e-8, and it does NOT clean up on a fixed
   background, so this is near-horizon NUMERICS, not gauge or backreaction.
@@ -537,7 +539,7 @@ resolved, not open). The remaining work:*
   (A~3e-4) fixed-background run where d/dt is genuinely Killing so the flux
   identity is exact; and check whether KO dissipation is feeding the horizon.
   Nail one clean point at alpha~0.42, a=0.9 (peak superradiance), then sweep.
-- **Milestone 3 — full (alpha,a) omega_I sweep** -> NR-vs-Leaver benchmark table +
+- **Milestone 3 — full (alpha,a) Gamma_nlm sweep** -> NR-vs-Leaver benchmark table +
   validity map. Blocked on Milestone 2.
 
 ## File map (`linear_rates/`)
@@ -546,7 +548,7 @@ resolved, not open). The remaining work:*
 - `validation_viz.py` → `validation_wR_a030.png` — NR-vs-Leaver pipeline figure
 - `../viz/cloud_movie.py` → `cloud_a030[_wide].gif` + `_strip.png` — rotating
   |211> dipole animation (close-up ±40 M and wide ±60 M framings). Pattern laps
-  in ~21 M = 2π/ω_R ✓, counterclockwise = prograde m=+1 ✓; outer trailing
+  in ~21 M = 2π/E_nlm ✓, counterclockwise = prograde m=+1 ✓; outer trailing
   spiral = wound-up junk from the hydrogenic seed (not the eigenmode).
 - `cloud_movie_writeup.tex` (+ compiled `.pdf`) — standalone LaTeX doc of the
   whole movie pipeline: physics, run config, workflow, commands, file manifest.

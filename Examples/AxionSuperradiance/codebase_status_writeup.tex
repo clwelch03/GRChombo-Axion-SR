@@ -28,9 +28,9 @@ scalar-dephasing waveform model with a Bayesian parameter-estimation pipeline
 (complete through mock injection--recovery), plus the new
 \code{BinaryBHScalar} GRChombo example that will supply the missing
 numerical-relativity validation. \textbf{Strand B (exploratory, ``Project
-1.2A'')} extracts the linear superradiant frequencies $(\omega_R,\omega_I)$
+1.2A'')} extracts the linear superradiant frequencies $(E_{nlm},\Gamma_{nlm})$
 of a scalar bound state around a single Kerr black hole in full $3{+}1$D and
-benchmarks them against Leaver continued-fraction theory --- $\omega_R$ is
+benchmarks them against Leaver continued-fraction theory --- $E_{nlm}$ is
 currently validated to $\sim\!2\%$, with the residual systematic under active
 investigation. For each commit we record what changed, why, and where to pick
 the thread back up.
@@ -130,9 +130,9 @@ zero-padding (on top of the existing Hann window) the FFT peak
 ($0.28936$) agrees with the independent damped-cosine fit ($0.28893$),
 revealing the honest answer:
 \begin{equation}
-  \omega_R^{\rm NR} = 0.2894/M
+  E_{nlm}^{\rm NR} = 0.2894/M
   \quad\text{vs.}\quad
-  \omega_R^{\rm Leaver} = 0.29630/M
+  E_{nlm}^{\rm Leaver} = 0.29630/M
   \qquad (-2.3\%),
 \end{equation}
 a real systematic now being chased by the discriminating runs of
@@ -148,15 +148,15 @@ The largest commit: the full Strand-B campaign. Contents, grouped:
 \code{PROJECT\_1.2\_SCOPING.md} frames the wider Project 1.2 (NR calibration
 of three semi-analytic inputs: linear rates, tidal disruption,
 self-interaction level mixing); \code{PROJECT\_1.2A\_LINEAR\_RATES.md} scopes
-deliverable~\#1, the single-BH $(\omega_R,\omega_I)$ benchmark.
+deliverable~\#1, the single-BH $(E_{nlm},\Gamma_{nlm})$ benchmark.
 
 \subsection{Theory reference}
 \code{linear\_rates/leaver.py} implements the Leaver continued-fraction
 method for Kerr massive-scalar quasi-bound states as formulated by
 Dolan~\cite{Dolan2007}, in arbitrary precision (\code{mpmath}), with a
 \code{--validate} suite: hydrogenic limit to $<0.02\%$, superradiant
-sign-flip at $\omega_R = m\Omega_H$, Detweiler small-$\alpha$ slope, and
-Dolan's peak growth rate $\omega_I = 1.5\times10^{-7}/M$ at $a=0.99$,
+sign-flip at $E_{nlm} = m\Omega_H$, Detweiler small-$\alpha$ slope, and
+Dolan's peak growth rate $\Gamma_{nlm} = 1.5\times10^{-7}/M$ at $a=0.99$,
 $\alpha\approx0.42$ --- all reproduced. (Implementation gotcha, recorded so
 it is not relearned: the Muller root-finder must be seeded with three
 tightly-clustered points or it wanders to spurious roots.)
@@ -182,13 +182,13 @@ solution) and finds the overlap with the hydrogenic seed to be
 $|\langle \mathrm{hyd} | \mathrm{true} \rangle|^2 = 0.990$: the seed injects
 $\sim$1\% norm contamination, quantitatively consistent with both the movie's
 lobe wobble and the $\pm1\%$ window-to-window wander of the measured
-$\omega_R$. The clean later fix is to seed the true profile directly.
+$E_{nlm}$. The clean later fix is to seed the true profile directly.
 
 \subsection{Visualization and configuration}
 \code{viz/cloud\_movie.py} renders equatorial-slice movies of the rotating
 cloud (the pipeline documented in \code{cloud\_movie\_writeup.tex}, committed
 here alongside its filmstrip figures); the observed pattern period
-$2\pi/\omega_R \approx 21\,M$ and prograde sense independently confirm the
+$2\pi/E_{nlm} \approx 21\,M$ and prograde sense independently confirm the
 mode identity. Finally, the default \code{params.txt} gained
 \code{max\_level} $3 \to 5$ to resolve near-extremal horizons, with matching
 sbatch wall time.
@@ -196,7 +196,7 @@ sbatch wall time.
 \subsection{Where to resume}
 \code{linear\_rates/PROGRESS.md} tracks the in-flight jobs (the six sweep
 points plus the two discriminating runs) and the not-yet-started Milestone~2:
-$\omega_I$ via horizon energy flux, $\omega_I = F_H / (2E_{\rm cloud})$,
+$\Gamma_{nlm}$ via horizon energy flux, $\Gamma_{nlm} = F_H / (2E_{\rm cloud})$,
 since amplitude growth (e-fold $\sim 7\times10^6\,M$) is unobservable
 directly.
 
@@ -309,9 +309,9 @@ commit & strand & one line \\
 \noindent
 \textbf{State of play.} Strand A: waveform pipeline done through mock PE;
 NR production configuration decided (\code{max\_level}${}=7$); Stage 4
-(real data) is next. Strand B: $\omega_R$ validated to $\sim$2\% with the
+(real data) is next. Strand B: $E_{nlm}$ validated to $\sim$2\% with the
 deficit's suspects isolated (seed contamination $\sim$1\%, gauge settling,
-resolution) and discriminating runs in flight; $\omega_I$ via horizon flux
+resolution) and discriminating runs in flight; $\Gamma_{nlm}$ via horizon flux
 is the next milestone. The living status documents are
 \code{linear\_rates/PROGRESS.md} and \code{waveform/PROGRESS.md}.
 
