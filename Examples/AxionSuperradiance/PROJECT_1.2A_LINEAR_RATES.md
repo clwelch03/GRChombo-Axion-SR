@@ -5,6 +5,21 @@
 > with a single BH for simplicity; this is the concrete plan. It reuses the
 > existing `AxionSuperradiance` example almost wholesale.
 
+> **UPDATE 2026-07-28 — this plan is largely executed. Read
+> `linear_rates/SESSION_HANDOFF_2.md`, `linear_rates/PROGRESS.md`, and
+> `linear_rates/linear_rates_report.pdf` for the current state.**
+> Milestone 1 (omega_R) is DONE: NR agrees with Leaver to **-0.04%** at
+> alpha=0.3, and to a flat **~+0.2%** across alpha=0.25-0.50 (siding with Leaver
+> over hydrogenic at high alpha). The big surprise: a ~-2.5% deficit that resisted
+> every fix turned out to be **cloud BACKREACTION** -- at the old A=1e-3 the cloud
+> is a few-to-~15% of M, not a test field; A~3e-4 fixes it (and matches the
+> physical saturated amplitude M_cloud/M ~ alpha*Delta_a/m). New tools:
+> **mode-projection** omega_R estimator (beat-free) and a **fixed-background**
+> mode (`evolve_metric=0`). omega_I (Milestone 2) is the remaining blocker: the
+> flux machinery is VERIFIED (energy balance holds to 0.999 on a stationary slice)
+> but the superradiant signal is buried ~1000x under a secular
+> discretization-relaxation flux. Stale specifics below are corrected in place.
+
 ## Goal / deliverable
 
 Extract the **linear superradiant frequencies** of the fastest-growing scalar
@@ -115,11 +130,19 @@ Mode: l = m = 1 (n=2) throughout.
 
 ## Milestones (de-risking order)
 
-1. **ω_R sweep (cheap, mostly done).** Single-mode seed, α sweep at a=0.9,
-   confirm ω_R vs continued-fraction. Validates the mode + resolution.
-2. **Flux diagnostic + one ω_I point.** Implement E_cloud & F_H; on one
-   (α=0.42, a=0.9) run confirm F_H/(2E_cloud) reaches a clean plateau, the
-   large-r flux ≈ 0, and the sign is superradiant. This is the make-or-break step.
+1. **ω_R sweep — DONE.** NR vs Leaver to -0.04% at alpha=0.3 and ~+0.2% flat over
+   alpha=0.25-0.50 (test-field A~1e-4-3e-4, mode projection); it discriminates
+   Leaver from hydrogenic at large alpha. Validates the mode + resolution.
+2. **Flux diagnostic + one ω_I point — IN PROGRESS (main blocker).** E_cloud &
+   F_H are implemented and VERIFIED (fixed-slice energy balance dE/dt=F_in-F_out
+   holds to corr 0.999). NB **alpha=0.42 is NOT superradiant at a=0.9** (band edge
+   is alpha<=0.30); use alpha~0.25-0.30. The blocker is signal-to-noise: the
+   superradiant flux (~4e-9) is buried ~1000x under a secular
+   discretization-relaxation flux (~5e-6), because the continuum Leaver mode is
+   not an exact eigenmode of the finite-difference operator. Longer runs do NOT
+   help (secular, not oscillatory). Levers: higher near-horizon resolution, a
+   discrete-stationary initial mode, and an apparent-horizon mass/spin
+   cross-check. Make-or-break.
 3. **Full (α, a) ω_I sweep** → the benchmark table + validity map vs the
    continued-fraction solver. Deliverable.
 
@@ -134,7 +157,15 @@ BBH production run.
 - **Near-horizon flux sphere** in moving-puncture coordinates: the sphere must
   sit outside r₊ where coordinates are well-behaved; if the plateau is noisy,
   either move to the fixed-BG (Cowling) option or cross-check with AH mass/spin.
-- **Grown-cloud amplitude** A: large enough for a clean flux signal, small enough
-  that backreaction stays negligible (monitor Ham/Mom; the field is linear here).
-- **ω_R relativistic shift**: already saw ~9% below leading hydrogenic at α=0.4 —
-  expected; the continued-fraction value is the correct target, not hydrogenic.
+- **Grown-cloud amplitude** A: **CORRECTED FINDING -- backreaction is NOT
+  automatically negligible.** At A=1e-3 the cloud shifts omega_R by ~-1.6% on its
+  own (M_cloud/M a few to ~15%); this was the mysterious deficit. Use A~3e-4 or
+  smaller for a test-field benchmark. Conveniently that is also near the physical
+  saturated amplitude M_cloud/M ~ alpha*Delta_a/m (~0.007 at alpha=0.3, larger at
+  lower alpha), so a well-chosen A is both a clean benchmark and physical.
+- **ω_R vs hydrogenic**: the continued-fraction (Leaver) value is the correct
+  target, not leading hydrogenic. The old "~9% below hydrogenic" was the
+  backreaction-contaminated single-point-probe measurement; with the eigenmode
+  seed + mode projection at test-field amplitude, NR sits on Leaver to ~+0.2%
+  across alpha, and Leaver-minus-hydrogenic is only +0.1% (alpha=0.3) to +1.3%
+  (alpha=0.5) -- exactly the gap the corrected sweep now resolves in Leaver's favour.

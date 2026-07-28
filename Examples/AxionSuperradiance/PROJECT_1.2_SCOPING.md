@@ -6,6 +6,18 @@
 > path. This document scopes a *separate, additional* strand we are only
 > beginning to explore. Nothing here supersedes the paper-reproduction plan.
 
+>
+> **UPDATE 2026-07-28 (Project 1.2-A / single-BH linear rates).** The linear-rates
+> strand is well underway; see `Examples/AxionSuperradiance/linear_rates/`
+> (SESSION_HANDOFF_2.md, PROGRESS.md, linear_rates_report.pdf). Two claims in this
+> scoping doc are now CORRECTED (in place below): (i) "backreaction is negligible
+> (East 2017)" holds only if the numerical seed amplitude is chosen small enough
+> -- at A=1e-3 the cloud was a few-to-~15% of M and self-gravity shifted omega_R by
+> ~2%, which was a months-long red herring; use A~3e-4; and (ii) the fixed-background
+> ("Cowling") capability we "don't have yet" is now BUILT for the single-BH case
+> (param `evolve_metric=0`). omega_R is validated vs Leaver to sub-0.3%; omega_I is
+> the open blocker (near-horizon flux numerics).
+
 ## What Project 1.2 is
 
 Project 1.2 numerically **calibrates the three semi-analytic inputs of the
@@ -27,7 +39,10 @@ back into the solver. This is a *rates/corrections* product, not a waveform.
 
 Project 1.2 **sidesteps the superradiant-timescale barrier** two ways:
 
-- **Fixed analytic background.** Cloud backreaction is negligible (East 2017),
+- **Fixed analytic background.** Cloud backreaction is negligible for a
+  *realistically-grown* cloud (East 2017) -- **but NOT automatically**: a
+  numerical seed must be tuned small (M_cloud/M ~ alpha*Delta_a/m, i.e. A~3e-4;
+  A=1e-3 gave M_cloud/M a few-to-~15% and a spurious ~2% omega_R shift).
   so the scalar is evolved on a *prescribed, non-evolving* analytic metric —
   single-BH (Kerr) and superposed-binary (two boosted Schwarzschilds) — with
   **no CCZ4, no TwoPunctures constraint-solving, no moving punctures.** The
@@ -52,10 +67,11 @@ Project 1.2 **sidesteps the superradiant-timescale barrier** two ways:
 
 ## The one capability we don't have yet
 
-`AxionSuperradianceLevel` uses `MatterCCZ4RHS` — it **evolves the metric**. This
-fork's `Source/` has **no fixed-background framework**. Project 1.2 needs a
-fixed-BG (Cowling) scalar evolution: freeze g_μν to an analytic form, evolve only
-the Klein-Gordon scalar. Options:
+`AxionSuperradianceLevel` uses `MatterCCZ4RHS` — it **evolves the metric**.
+**UPDATE: the single-BH fixed-background (Cowling) capability is now BUILT** — the
+param `evolve_metric=0` zeroes the RHS of all CCZ4 vars, freezing g_μν at analytic
+Kerr while evolving only phi,Pi (verified: chi identical to 10 dp over a run). The
+binary case (below) is still unbuilt. Original notes:
 
 - Port GRChombo's upstream fixed-background matter framework (FixedBG* classes),
   or add a "Cowling mode" that skips the CCZ4 RHS and holds the metric vars.

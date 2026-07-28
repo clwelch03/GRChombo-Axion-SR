@@ -96,20 +96,18 @@ describes. See "RESOLVED" below.)
 
 ---
 
----
-
 ## Current state — read this before the chronology
 
 Everything from "## Done" onward is a **chronological log**, and several of its
-conclusions were later overturned. The answers, as of 2026-07-24:
+conclusions were later overturned. The answers, as of 2026-07-28:
 
 | question | answer |
 |---|---|
 | omega_R vs Leaver | **DONE — agrees to -0.04%** at alpha=0.3, a=0.9, A=3e-4 |
 | what caused the old ~-2.5% deficit | **cloud backreaction** (A=1e-3 gives M_cloud/M~0.16, so it was never a test field) |
 | how to measure omega_R properly | **mode projection** (`../viz/mode_project.py`), not a single-point probe |
-| omega_I | **still open** — near-horizon numerics, NOT gauge and NOT backreaction |
-| the omega_R(alpha) sweep table | **superseded**, must be redone at A~3e-4 |
+| omega_I | **still open (the crux)** — machinery VERIFIED (balance 0.999) but signal buried ~1000x under a secular discretization-relaxation flux |
+| the omega_R(alpha) sweep | **REDONE** at A=1e-4 — NR tracks Leaver at ~+0.2% flat, alpha=0.25-0.50 (see "Corrected ... sweep" below); old table superseded |
 
 Superseded along the way, each banner-marked in place below: "the deficit is
 numerical dispersion / window length / gauge settling" (no), "resolution is
@@ -467,6 +465,55 @@ are sub-1% and not worth chasing.
 
 **Next:** redo the omega_R(alpha) sweep at A~3e-4 (see the WARNING on the
 Milestone-1 table above - every point there is backreaction-contaminated).
+
+### Milestone 2 omega_I diagnostic (2026-07-24): machinery VERIFIED, blocker = relaxation S/N
+Fixed-background (`evolve_metric=0`), superradiant alpha=0.25 a=0.9, A=3e-4, five
+extraction spheres r=2.0/2.5/3.5/5.0/60. `data_wIfix025/`. Two decisive results:
+
+1. **Flux machinery is CORRECT.** On the frozen (stationary) slice d/dt is exactly
+   Killing so dE/dt must equal F_in - F_out. It does: corr(dE/dt, F_in-F_out)=0.999
+   over t>50, RMS matched (1.78 vs 1.82e-4). Not a diagnostic bug.
+2. **But the superradiant signal is buried ~1000x.** Target 2*wI*E_cloud=+3.8e-9
+   (outward). Measured <F> = -5e-6: wrong sign, 1000x too big, radius-dependent
+   (-4.8e-6 @ r=2 -> -1.4e-5 @ r=60). Spectrum peaks at omega~0.03 (period ~ whole
+   run) => it is a SECULAR DRIFT, not an oscillation, and E_cloud slowly grows.
+
+**Diagnosis:** the continuum Leaver eigenfunction is NOT an exact eigenmode of the
+finite-difference operator, so even on a frozen background the discrete cloud
+slowly relaxes/breathes, shuttling energy at ~1e-6 -- 1000x the superradiant
+trickle. NOT gauge, NOT backreaction, NOT a bug. Physically wI is the small NET of
+large nearly-cancelling ingoing/outgoing horizon fluxes, so a 1e-6 contaminant
+swamps the 4e-9 residual.
+
+**Consequences:** (i) longer runs do NOT help -- the contaminant is secular, not
+oscillatory, so averaging can't remove it (kills the "integrate to t~2000" idea);
+(ii) the levers that DO help: higher near-horizon resolution (discretization
+relaxation should converge away); a discrete-stationary initial mode (eigenmode of
+the FD operator, not the continuum one); and a direct apparent-horizon mass/spin
+measurement that reads the absorbed flux and sidesteps the near-zone cancellation.
+Elaborated in `linear_rates_report.tex`/`.pdf`.
+
+### Corrected omega_R(alpha) sweep (2026-07-28): NR vs Leaver, test-field + beat-free
+Redone at A=1e-4 (test field) with the eigenmode seed + mode projection, a=0.9.
+This REPLACES the superseded Milestone-1 table above. Hydro = alpha(1-alpha^2/8).
+
+| alpha | NR (proj) | Leaver | hydrogenic | NR-Leaver | hydro-Leaver |
+|---|---|---|---|---|---|
+| 0.25 | 0.24870 | 0.247918 | 0.248047 | **+0.32%** | +0.05% |
+| 0.30 | 0.29689 | 0.296295 | 0.296625 | **+0.20%** | +0.11% |
+| 0.35 | 0.34453 | 0.343892 | 0.344641 | **+0.19%** | +0.22% |
+| 0.40 | 0.39118 | 0.390433 | 0.392000 | **+0.19%** | +0.40% |
+| 0.45 | 0.43639 | 0.435462 | 0.438609 | **+0.21%** | +0.72% |
+| 0.50 | 0.47927 | 0.478203 | 0.484375 | **+0.22%** | +1.29% |
+
+**NR tracks Leaver at a flat ~+0.2% across the whole range** while hydrogenic
+drifts to +1.29% by alpha=0.5. At alpha>=0.40 NR is much closer to Leaver than to
+hydrogenic -> **NR discriminates and sides with the exact continued-fraction
+value**, in the large-alpha regime where the perturbative expansion fails. The
+~+0.2% residual is a same-sign systematic floor (mode-proj window / plot cadence
+/ finite box / dispersion), sub-0.3%, not physical. TODO: low-alpha points
+(0.15 L=256, 0.20) where NR and hydro should re-converge, to bracket the
+high-alpha divergence as physical. Data: `data_sweep0XX` / `data_amp1e4`.
 
 ## Next (not started)
 

@@ -1,0 +1,177 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{parskip}
+
+\newcommand{\wR}{\omega_R}
+\newcommand{\wI}{\omega_I}
+\newcommand{\al}{\alpha}
+
+\title{\vspace{-2.5em}Project 1.2-A: linear superradiant rates of a scalar cloud
+on a single Kerr black hole\\[2pt]\large Progress and plan}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-3em}
+
+\vspace{-0.4em}\section{Goal}
+
+A massive scalar field around a spinning black hole (BH) forms hydrogen-like
+bound states---a ``gravitational atom''---labelled $|n\,\ell\,m\rangle$, with the
+gravitational fine-structure constant $\al = M\mu$ ($\mu$ the scalar mass, $M$
+the BH mass, $G=c=\hbar=1$). Because the horizon absorbs, the frequencies are
+complex, $\omega = \wR + i\wI$: $\wR$ is the oscillation frequency and $\wI$ the
+growth rate. For a co-rotating mode with $\wR < m\,\Omega_H$ the mode extracts
+rotational energy from the BH and grows---\emph{superradiance}.
+
+The aim of Project 1.2-A is to measure $\wR$ and $\wI$ of the fastest-growing
+mode $|2\,1\,1\rangle$ in full $3{+}1$D numerical relativity (NR) and benchmark
+them against the exact continued-fraction (Leaver/Dolan) values, \emph{especially
+at large $\al$}, where the perturbative (hydrogenic) expansion that underpins the
+Project 1.1 semi-analytic solver is least reliable. Full-$3{+}1$D scalar growth
+rates have not previously been extracted, so this is genuinely novel and it
+calibrates the solver's linear input.
+
+\vspace{-0.4em}\section{Method}
+
+We evolve the scalar on a Kerr BH ($a=0.9$) in the \texttt{GRChombo}
+\texttt{AxionSuperradiance} example. Three ingredients were built this cycle:
+
+\begin{itemize}
+\item \textbf{True eigenmode seed} (\texttt{EigenmodeAxionData.hpp}). The old
+  initial data used the hydrogenic profile $r\,e^{-r/2a_0}$, which overlaps the
+  true $|211\rangle$ state at only $\sim\!99\%$ at $\al=0.3$ and worse at high
+  $\al$ (down to $82\%$ at $\al=0.5$). We instead tabulate the exact complex
+  Leaver radial function $R(r)$ and interpolate it, mapping the code
+  (semi-isotropic) radius to Boyer--Lindquist radius.
+\item \textbf{Mode-projection estimator} (\texttt{viz/mode\_project.py}). A
+  single-point field probe cannot separate the fundamental from radial overtones
+  (same $\ell=m=1$, different $R(r)$): the two beat, and the apparent frequency
+  wanders $\pm2$--$3\%$. Projecting the field onto the full eigenmode,
+  $c(t)=\int\phi\,\Psi^*\,dV$ with $\Psi=R(r)\,(x+iy)/r$, removes the overtones
+  by orthogonality; $\arg c(t)$ gives a clean $\wR$ and $|c(t)|$ a clean
+  amplitude. This flattens the modal amplitude from a $3.3\times$ beat swing to
+  $1.1\times$.
+\item \textbf{Fixed-background mode} (\texttt{evolve\_metric=0}). Zeroing the RHS
+  of all metric variables freezes the geometry at analytic Kerr, so only the
+  scalar evolves. This isolates the field from gauge dynamics, geometry drift and
+  backreaction at once, and on a stationary slice $\partial_t$ is exactly a
+  Killing vector.
+\end{itemize}
+
+\vspace{-0.4em}\section{Results}
+
+\paragraph{$\wR$ is validated to $\mathbf{-0.04\%}$---and the long-standing
+deficit was backreaction.} For most of this project a stubborn $\sim\!-2.5\%$
+deficit in $\wR$ vs Leaver resisted every fix (better seed, longer runs,
+higher resolution, multiple probe radii). It was none of the usual suspects.
+It is the \emph{cloud's own self-gravity}: at our former ``standard'' seed
+amplitude $A=10^{-3}$ the cloud carries $M_{\rm cloud}/M\approx0.16$---it was
+never a test field. The frequency shift scales with cloud mass and vanishes as
+$A\to0$ (Fig.~\ref{fig:backreaction}), confirmed two independent ways: freezing
+the metric removes backreaction \emph{by construction} ($+0.61\%$), and lowering
+the amplitude removes it \emph{physically} ($-0.04\%$ at $A=3\times10^{-4}$, where
+$M_{\rm cloud}/M\sim0.015$). A third observable agrees: the numerical dissipation
+rate falls toward the fixed-background value as $A$ drops. This refines the
+scoping assumption that ``backreaction is negligible'': it is, but only if the
+numerical seed amplitude is chosen small enough---$A=10^{-3}$ was not.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.60\textwidth]{omegaR_backreaction.png}
+\caption{$\wR$ measured in NR (mode-projected) vs seed amplitude at $\al=0.3$,
+$a=0.9$. The deficit scales with cloud mass ($M_{\rm cloud}/M\propto A^2$) and
+extrapolates to the exact (Leaver) value as $A\to0$; the fixed-background point,
+which has no backreaction by construction, sits near the same limit. At
+$A=3\times10^{-4}$ NR agrees with Leaver to $4$ parts in $10^4$.}
+\label{fig:backreaction}
+\end{figure}
+
+\subsection*{$\wI$: the growth rate---the hard, novel deliverable}
+
+This is the crux of the project and it is genuinely unsolved. $\wI$ \emph{cannot}
+be read from amplitude growth: even near the peak, $\wI\sim10^{-8}/M$, so one
+$e$-fold is $\sim\!10^{7}\,M$ while a period is $\sim\!25\,M$---no simulation runs
+that long. It must instead come from the instantaneous \emph{horizon energy
+flux}: for an already-grown cloud,
+\begin{equation}
+  \wI = \frac{F(r_{\rm in})}{2\,E_{\rm cloud}},\qquad
+  F(r) = \oint \alpha\sqrt{\gamma}\,(-T^{r}{}_{t})\,d\Omega,\qquad
+  E_{\rm cloud}=\int\sqrt{\gamma}\,(\alpha\rho-\beta^iS_i)\,dV .
+\end{equation}
+For a superradiant mode ($\wR<m\Omega_H$) energy flows \emph{out} of the horizon
+into the cloud, so $F(r_{\rm in})>0$; its sign is the superradiance test itself.
+
+\paragraph{What the diagnostic run establishes.} We ran a dedicated test---fixed
+background, superradiant $\al=0.25$ ($\wR=0.248<\Omega_H=0.313$), five extraction
+spheres from $r=2$ to $60$---to separate ``physics'' from ``numerics.'' On a
+frozen (stationary) slice $\partial_t$ is exactly Killing, so the balance
+$\dot E = F_{\rm in}-F_{\rm out}$ must hold exactly if the machinery is correct.
+It does: the instantaneous balance tracks at \textbf{correlation $0.999$} with
+matched RMS ($1.78$ vs $1.82\times10^{-4}$). \emph{The flux derivation and code
+are sound.}
+
+\paragraph{Why it is nonetheless hard---the real obstacle.} The target signal is
+tiny: $2\wI E_{\rm cloud}=+3.8\times10^{-9}$. The measured time-averaged flux is
+$-5\times10^{-6}$: wrong sign, $\sim\!10^{3}\times$ too large, and radius-dependent
+($-4.8\times10^{-6}$ at $r=2$ rising to $-1.4\times10^{-5}$ at $r=60$). This is
+\emph{not} gauge (fixed background), \emph{not} backreaction, and \emph{not} a bug
+(balance holds). Its spectrum peaks at $\omega\approx0.03$ (period $\sim$ the whole
+run), i.e.\ it is a slow \emph{secular drift}, not an oscillation: the continuum
+Leaver eigenfunction is not an exact eigenmode of the finite-difference operator,
+so even on a frozen background the discrete cloud slowly relaxes and that
+relaxation moves energy at the $10^{-6}$ level---a thousand times the superradiant
+trickle. Physically, $\wI$ is the small \emph{net} of large, nearly-cancelling
+ingoing and outgoing horizon fluxes, so any $10^{-6}$ contaminant swamps a
+$10^{-9}$ residual.
+
+\paragraph{Consequences for the method.} Two things follow. First, longer runs do
+\emph{not} help---the contaminant is secular, not oscillatory, so time-averaging
+cannot remove it (this rules out the ``just integrate to $t\sim2000$'' approach).
+Second, the levers that \emph{do} help are: (i) higher near-horizon resolution, so
+the discretization relaxation converges away; (ii) a genuinely discrete-stationary
+initial mode (the eigenmode of the finite-difference operator, not the continuum
+one), which removes the relaxation at the source; and (iii) a direct
+apparent-horizon mass/spin measurement, which reads the absorbed flux at the
+horizon and sidesteps the near-zone cancellation entirely. Critically, this run
+also proves $\wR$ and $\wI$ do \emph{not} share a cause: $\wR$ was backreaction (a
+whole-cloud effect), $\wI$ is set by near-horizon discretization. Nailing one
+clean superradiant point is the make-or-break step, after which the
+$(\al,a)$ growth-rate sweep is the headline deliverable.
+
+\vspace{-0.4em}\section{Where we are going}
+
+\begin{enumerate}
+\item \textbf{Crank $\al$ up and expose where the linear/hydrogenic picture
+  fails.} With $\wR$ now trustworthy at the sub-$0.1\%$ level, we are re-running
+  the $\wR(\al)$ sweep at the corrected test-field amplitude
+  ($A\sim10^{-4}$), $\al\in\{0.25,\dots,0.50\}$ (in progress). The payoff is at
+  high $\al$: the hydrogenic prediction departs from the exact Leaver value by
+  $+0.11\%$ at $\al=0.3$, $+0.40\%$ at $0.4$ and $+1.29\%$ at $0.5$, so NR
+  pinned to Leaver at $\pm0.2\%$ can \emph{discriminate} the two and map where
+  the perturbative expansion breaks down---exactly the large-$\al$ regime
+  Project 1.2 targets. We will bracket this with low-$\al$ points ($\al=0.15$,
+  where the hydrogenic overlap is $0.9999$), where NR and hydrogenic must agree,
+  proving any high-$\al$ gap is physical rather than numerical.
+\item \textbf{Close out $\wI$ via horizon flux.} With the machinery now verified
+  (balance at $0.999$), attack the $10^{3}\times$ relaxation contaminant: a
+  resolution study near the horizon, a discrete-stationary initial mode, and an
+  apparent-horizon mass/spin cross-check that reads the absorbed flux directly.
+  Extract one clean superradiant point at $\al\approx0.25$--$0.30$, then sweep
+  $(\al,a)$ for the full growth-rate benchmark and validity map
+  (Milestones~2--3). This is the make-or-break, and novel, part.
+\item \textbf{Backreaction as a feature.} The same amplitude dependence that was
+  a nuisance for the linear benchmark is itself a physics handle: the sweep in
+  Fig.~\ref{fig:backreaction} is a direct, controlled measurement of how the
+  cloud's self-gravity shifts its own frequency---a nonlinear correction the
+  semi-analytic solver does not contain.
+\end{enumerate}
+
+\end{document}
