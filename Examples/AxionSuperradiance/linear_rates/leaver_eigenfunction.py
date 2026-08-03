@@ -82,7 +82,29 @@ def R_of_r(rr, omega, alpha, a, coeffs):
     return pref * s
 
 
-def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path):
+def ingoing_phase(rr, omega, a, m=1):
+    """Phase that maps the Boyer-Lindquist radial function R_BL(r) to the
+    ingoing Kerr-Schild (horizon-penetrating) one, R_in = exp(i w r_* - i m Phi) R_BL.
+
+    From psi = e^{-i w t} R_BL = e^{-i w v} [e^{i w r_*} R_BL] with the ingoing
+    time v = t + r_*, and phi_KS = phi + Phi with Phi = int a/Delta dr:
+        r_* = r + (2 r+/(r+ - r-)) ln(r-r+) - (2 r-/(r+ - r-)) ln(r-r-)
+        Phi =        (a /(r+ - r-)) [ ln(r-r+) - ln(r-r-) ]
+    (M=1, Delta=(r-r+)(r-r-)). The (r-r+) parts of r_* and Phi exactly cancel
+    the BL near-horizon factor (r-r+)^{-i sigma}, so R_in is finite at r+.
+    NB w is COMPLEX, so this rescales |R| by exp(-Im(w) r_*) as well as rotating
+    the phase -- the physical difference between the BL and ingoing profiles."""
+    b = mp.sqrt(1 - a * a)
+    rp, rm = 1 + b, 1 - b
+    I = mp.mpc(0, 1)
+    rstar = rr + (2 * rp / (rp - rm)) * mp.log(rr - rp) \
+        - (2 * rm / (rp - rm)) * mp.log(rr - rm)
+    Phi = a / (rp - rm) * (mp.log(rr - rp) - mp.log(rr - rm))
+    return mp.e ** (I * omega * rstar - I * m * Phi)
+
+
+def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path,
+               kerr_schild=False):
     """Write a uniform-in-r_BL table of the (energy-normalized) complex radial
     eigenfunction R(r) for the C++ initial-data seed.
 
@@ -106,6 +128,13 @@ def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path):
     R = np.array([complex(R_of_r(mp.mpf(x), omega, alpha, a, coeffs))
                   for x in rs])
 
+    # horizon-penetrating (ingoing Kerr-Schild) seed: multiply by the ingoing
+    # phase so R is regular at r+. Applied BEFORE normalization so the seeded
+    # cloud energy is controlled (the phase rescales |R| for a complex omega).
+    if kerr_schild:
+        ph = np.array([complex(ingoing_phase(mp.mpf(x), omega, a)) for x in rs])
+        R = R * ph
+
     # energy normalization (measure r^2 dr), matched to the hydrogenic seed
     a0 = 1.0 / alpha**2
     wgt = rs**2
@@ -114,9 +143,11 @@ def dump_table(alpha, a, omega, coeffs, r0, rmax, ngrid, path):
     s0 = np.sqrt(E_hyd / E_true)
     R = R * s0
 
+    slice_name = "ingoing Kerr-Schild R_in(r), regular at r+" if kerr_schild \
+        else "Boyer-Lindquist R(r_BL)"
     with open(path, "w") as f:
-        f.write(f"# Leaver |211> radial eigenfunction R(r_BL), energy-normalized "
-                f"to hydrogenic seed at A=1\n")
+        f.write(f"# Leaver |211> radial eigenfunction, {slice_name}, "
+                f"energy-normalized to hydrogenic seed at A=1\n")
         f.write(f"# alpha={alpha} a={a} E_nlm={omega.real:.10f} "
                 f"Gamma_nlm={omega.imag:.6e} r0={r0} rmax={rmax} N={ngrid}\n")
         f.write(f"# columns: Re_R  Im_R   (uniform grid r_BL = r0 + i*dr)\n")
@@ -143,6 +174,10 @@ def main():
                     help="outer r_BL of the table (should exceed box corner)")
     ap.add_argument("--table-N", type=int, default=2000,
                     help="number of grid points in the table")
+    ap.add_argument("--kerr-schild", action="store_true",
+                    help="dump the ingoing Kerr-Schild (horizon-penetrating) "
+                         "radial function R_in(r), regular at r+, instead of "
+                         "the Boyer-Lindquist one")
     args = ap.parse_args()
 
     mp.mp.dps = 25
@@ -159,14 +194,18 @@ def main():
     print(f"series tail estimate at r={args.rmax}: {tail:.2e} (want <<1)")
 
     if args.dump_table is not None:
-        table_r0 = args.table_r0 if args.table_r0 is not None else float(rp)
+        # For KS, start just OUTSIDE r+ so the ingoing phase (log(r-r+)) is
+        # finite; the region r<r0 is clamped by the C++ reader and lies inside
+        # the horizon (causally disconnected from the exterior flux measurement).
+        default_r0 = float(rp) + (0.02 if args.kerr_schild else 0.0)
+        table_r0 = args.table_r0 if args.table_r0 is not None else default_r0
         # convergence guard at the OUTER table radius (u closest to 1 there)
         u_end = (args.table_rmax - float(rp)) / (args.table_rmax - float(rmn))
         tail_end = abs(complex(coeffs[-1])) * u_end ** args.N
         print(f"series tail estimate at table rmax={args.table_rmax}: "
               f"{tail_end:.2e} (want <<1)")
         dump_table(alpha, a, wm, coeffs, table_r0, args.table_rmax,
-                   args.table_N, args.dump_table)
+                   args.table_N, args.dump_table, kerr_schild=args.kerr_schild)
 
     rs = np.linspace(rp + 0.15, args.rmax, 260)
     R = np.array([complex(R_of_r(mp.mpf(x), wm, alpha, a, coeffs)) for x in rs])
