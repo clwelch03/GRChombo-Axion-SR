@@ -79,7 +79,7 @@ def main():
         ax.text(0.03, 0.97, f"t = {t:6.1f} M", transform=ax.transAxes,
                 fontsize=10, color=INK, va="top",
                 bbox=dict(fc=SURFACE, ec="none", alpha=0.8))
-        ax.text(0.03, 0.03, f"pattern period $2\\pi/\E_{nlm} \\approx {T_pat:.0f}\\,$M",
+        ax.text(0.03, 0.03, rf"pattern period $2\pi/E_{{nlm}} \approx {T_pat:.0f}\,$M",
                 transform=ax.transAxes, fontsize=8, color=INK2, va="bottom",
                 bbox=dict(fc=SURFACE, ec="none", alpha=0.8))
         cb = fig.colorbar(im, ax=ax, shrink=0.85)
@@ -108,9 +108,9 @@ def main():
     i0 = min(len(frames) - 3 * stride - 1, int(0.8 * len(frames)))
     strip = [frames[i0 + k * stride] for k in range(4)]
     w, h = strip[0].size
-    canvas = Image.new("RGB", (w * 4, h), SURFACE)
+    canvas = Image.new("RGB", (w * 2, h * 2), SURFACE)
     for k, f in enumerate(strip):
-        canvas.paste(f, (k * w, 0))
+        canvas.paste(f, ((k % 2) * w, (k // 2) * h))
     png = f"{args.out}_strip.png"
     canvas.save(png)
     print(f"wrote {png} (frames {i0}..{i0+3}, ~one rotation)")
