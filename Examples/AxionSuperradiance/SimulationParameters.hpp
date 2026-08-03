@@ -14,6 +14,7 @@
 #include "EigenmodeAxionData.hpp"
 #include "InitialAxionData.hpp"
 #include "KerrBH.hpp"
+#include "KerrSchild.hpp"
 #include "Potential.hpp"
 
 class SimulationParameters : public SimulationParametersBase
@@ -43,6 +44,14 @@ class SimulationParameters : public SimulationParametersBase
         pp.load("kerr_spin_direction", kerr_params.spin_direction,
                 {0., 0., 1.});
 
+        // Horizon-penetrating slice: lay the metric in ingoing Kerr-Schild
+        // (finite lapse through the horizon) instead of semi-isotropic BL.
+        // Only the metric class changes; M, a, centre are shared with KerrBH.
+        pp.load("use_kerr_schild", use_kerr_schild, false);
+        kerr_schild_params.mass = kerr_params.mass;
+        kerr_schild_params.spin = kerr_params.spin;
+        kerr_schild_params.center = kerr_params.center;
+
         // Axion potential
         pp.load("scalar_mass", potential_params.scalar_mass, 0.1);
 
@@ -68,8 +77,11 @@ class SimulationParameters : public SimulationParametersBase
         pp.load("use_eigenmode_seed", use_eigenmode_seed, false);
         eigenmode_params.amplitude = amp211;         // overall |211> amplitude
         eigenmode_params.bh_mass = kerr_params.mass; // M
-        eigenmode_params.kerr_spin = kerr_params.spin; // a (for the BL map)
+        eigenmode_params.kerr_spin = kerr_params.spin; // a (radius map)
         eigenmode_params.center = center;
+        // KS table + KS radius map + finite-lapse Pi divisor, when on the
+        // horizon-penetrating slice.
+        eigenmode_params.kerr_schild = use_kerr_schild;
         if (use_eigenmode_seed)
             pp.load("eigenmode_table_file", eigenmode_params.table_file);
 
@@ -126,6 +138,8 @@ class SimulationParameters : public SimulationParametersBase
     bool use_eigenmode_seed; //!< true -> seed the true Leaver eigenfunction
     Potential::params_t potential_params;
     KerrBH::params_t kerr_params;
+    bool use_kerr_schild; //!< true -> ingoing Kerr-Schild (horizon-penetrating)
+    KerrSchild::params_t kerr_schild_params;
     std::array<double, CH_SPACEDIM> probe_point; //!< phi(t) time-series probe
 
 #ifdef USE_AHFINDER

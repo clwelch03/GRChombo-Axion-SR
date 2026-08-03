@@ -30,6 +30,7 @@
 #include "GammaCalculator.hpp"
 #include "InitialAxionData.hpp"
 #include "KerrBH.hpp"
+#include "KerrSchild.hpp"
 #include "Potential.hpp"
 #include "ScalarField.hpp"
 #include "ScalarFieldProbe.hpp"
@@ -65,10 +66,18 @@ void AxionSuperradianceLevel::initialData()
     {
         // The eigenmode seed interpolates a tabulated R(r), which needs per-cell
         // integer indexing and so cannot use SIMD. Lay the metric first (SIMD),
-        // then overwrite phi, Pi from the eigenfunction table (no SIMD).
-        BoxLoops::loop(
-            make_compute_pack(SetValue(0.), KerrBH(m_p.kerr_params, m_dx)),
-            m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+        // then overwrite phi, Pi from the eigenfunction table (no SIMD). The
+        // metric is either semi-isotropic BL (KerrBH) or horizon-penetrating
+        // ingoing Kerr-Schild (KerrSchild), per use_kerr_schild.
+        if (m_p.use_kerr_schild)
+            BoxLoops::loop(make_compute_pack(
+                               SetValue(0.),
+                               KerrSchild(m_p.kerr_schild_params, m_dx)),
+                           m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+        else
+            BoxLoops::loop(
+                make_compute_pack(SetValue(0.), KerrBH(m_p.kerr_params, m_dx)),
+                m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
 
         EigenmodeAxionData eigenmode_data(m_p.eigenmode_params, m_dx);
         // Guard against a table generated for a different (alpha, a): the
@@ -85,12 +94,20 @@ void AxionSuperradianceLevel::initialData()
     }
     else
     {
-        // Hydrogenic seed: disjoint vars from KerrBH, so one SIMD compute pack.
+        // Hydrogenic seed: disjoint vars from the metric, so one SIMD pack.
+        // (amplitude 0 => matter-free, used for the KS constraint validation.)
         InitialAxionData initial_data(m_p.initial_params, m_dx);
-        BoxLoops::loop(make_compute_pack(SetValue(0.),
-                                         KerrBH(m_p.kerr_params, m_dx),
-                                         initial_data),
-                       m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+        if (m_p.use_kerr_schild)
+            BoxLoops::loop(
+                make_compute_pack(SetValue(0.),
+                                  KerrSchild(m_p.kerr_schild_params, m_dx),
+                                  initial_data),
+                m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
+        else
+            BoxLoops::loop(make_compute_pack(SetValue(0.),
+                                             KerrBH(m_p.kerr_params, m_dx),
+                                             initial_data),
+                           m_state_new, m_state_new, INCLUDE_GHOST_CELLS);
     }
 
     // Not required as conformally flat, but fill Gamma^i to be sure
