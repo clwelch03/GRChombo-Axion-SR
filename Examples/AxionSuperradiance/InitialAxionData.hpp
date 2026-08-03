@@ -24,11 +24,18 @@
 //! circular state is
 //!     psi_{n,l,l} ~ r^l e^{-r/(n a0)} Y_ll ~ (x+iy)^l e^{-r/(n a0)},
 //! with Bohr radius a0 = 1/(M mu^2) = M/alpha^2. Writing phi = Re[sum_l A_l psi_l]
-//! and Pi = Re[-i sum_l A_l E_nll psi_l] = sum_l A_l E_nll Im[psi_l] gives a
-//! superposition of lumps, each rotating prograde at its own frequency
+//! gives a superposition of lumps, each rotating prograde at its own frequency
 //!     E_nll = mu (1 - alpha^2 / (2 n^2)),  n = l+1,
 //! so the total cloud beats/precesses at the mode difference frequencies -- the
 //! multiply-occupied "gravitational molecule".
+//!
+//! GRChombo evolves d_t phi = lapse*Pi + beta^i d_i phi (ScalarField.impl.hpp),
+//! so Pi = (d_t phi - beta^i d_i phi)/lapse. KerrBH lays down a PRECOLLAPSED
+//! lapse (sqrt(chi), not 1) and the analytic Kerr shift (not 0), so the naive
+//! Pi = d_t phi = sum_l A_l E_nll Im[psi_l] is wrong by ~20-26% over the cloud.
+//! Each circular state has azimuthal number m = l, so d_phi psi_l = i l psi_l
+//! and the correct per-mode factor is (E_nll + l*beta^phi)/lapse -- the
+//! superradiance factor (E - m Omega) for that mode. See EigenmodeAxionData.
 class InitialAxionData
 {
   public:
@@ -74,6 +81,19 @@ class InitialAxionData
         data_t phi = 0.0;
         data_t Pi = 0.0;
 
+        // Pi = (d_t phi - beta^i d_i phi)/lapse; KerrBH has already run over
+        // this same data, so read its lapse and shift back here.
+        const data_t lapse = current_cell.load_vars(c_lapse);
+        const data_t shift_x = current_cell.load_vars(c_shift1);
+        const data_t shift_y = current_cell.load_vars(c_shift2);
+
+        // Kerr shift is purely azimuthal: beta^x = -beta^phi y,
+        // beta^y = +beta^phi x, so beta^phi = (x beta^y - y beta^x)/rho^2. The
+        // numerator vanishes with rho on the z axis, so the epsilon (which just
+        // keeps this branch-free under SIMD) gives beta_phi -> 0 there.
+        const data_t rho2 = x * x + y * y;
+        const data_t beta_phi = (x * shift_y - y * shift_x) / (rho2 + 1e-30);
+
         // Accumulate the three circular modes. For (x+iy)^l:
         //   l=1: Re = x,            Im = y
         //   l=2: Re = x^2 - y^2,    Im = 2 x y
@@ -105,7 +125,9 @@ class InitialAxionData
             }
 
             phi += envelope * re;
-            Pi += m_omega[l - 1] * envelope * im;
+            // d_t phi_l = E_nll * envelope * im and d_phi phi_l = -l * envelope
+            // * im (azimuthal number m = l), so the bracket is (E_nll - l*w_drag).
+            Pi += (m_omega[l - 1] + l * beta_phi) * envelope * im / lapse;
         }
 
         ScalarField<Potential>::Vars<data_t> scalar_vars;
