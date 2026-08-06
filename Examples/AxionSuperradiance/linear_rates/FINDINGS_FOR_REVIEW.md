@@ -361,6 +361,111 @@ where `alpha` stays finite, a regular ingoing QBS seed exists, and — if this
 diagnosis is right — the inner-flux systematic should collapse. **Not yet run.**
 This is the single most decisive next experiment.
 
+### 3.12 [ADDENDUM 2026-08-03] The frozen-slice tests landed — and they reframe Problem B twice
+
+The §3.11 falsifier (horizon-penetrating slice) and the H1 long frozen run
+(§4-H1) both ran. Two frozen α=0.50 runs, analyzed for the first time:
+`data_frozenA050` (frozen, semi-isotropic/BL, 800 M) and `data_ks050` (frozen,
+**ingoing Kerr-Schild**, ~400 M). Same corrected eigenmode seed, `A=1e-4`. The
+α=0.50 horizon-flux `Γ_NR/Γ_Leaver = <F(2)>/2<E>` picture:
+
+| run | background | slice | Γ_NR/Leaver (t∈[50,400]) |
+|---|---|---|---|
+| pifix050 / disp_o4 / wI050 | **evolving** | BL | **≈ 1.4** |
+| frozenA050 | frozen | BL | **0.002** |
+| ks050 | frozen | **Kerr-Schild** | **0.05 → 0.12, still rising** |
+
+Analysis: `flux_analysis.py`, `frozen_flux_slice_comparison.png`.
+
+**(a) The ~1.4× "Problem B" bias is EVOLVING-METRIC ONLY.** On a frozen
+background — which *is* Leaver's setup (linear test field on stationary Kerr, ∂_t
+exactly Killing) — the horizon flux collapses to 0.002–0.12× Leaver. It is **not
+biased high.** So the number §3.5–§3.7 measured (1.42×, stencil-independent) is a
+property of the *evolving* CCZ4 sector near the horizon (gauge/constraint
+dynamics; not backreaction — `M_cloud/M ~ 2e-4` at `A=1e-4`), not of the slice or
+the seed. Its nearness to Leaver is a coincidence, not a measurement. **This
+partially supersedes the §3.11 framing**, which correctly predicted the BL frozen
+flux would be *too small* (confirmed, 0.002×) but implicitly attributed the
+evolving 1.4× to the same continuum obstruction — it does not survive freezing.
+
+**(b) Kerr-Schild works, but only partway (§3.11 falsifier: partial).** BL frozen
+F(2)/2E ≈ 0.002 — the field can't reach the horizon (r_code=0.359, deep inside
+the r=2 sphere) and the seed there is ~500× too small (§3.11c). KS puts the
+horizon at r_code ≈ 1.4–1.7, so r=2 is genuinely just outside it; the flux climbs
+30–60× to 0.12× Leaver. The horizon-penetrating slice **does** improve the
+near-horizon flux, as predicted — but it does **not** recover Leaver and it
+**fails the stationarity test**: F(r) is neither time- nor radius-independent
+(§0's decisive criterion), so the KS seed is *not* a discrete eigenmode either.
+
+**(c) The real blocker, now cleanly localized: an OUTWARD relaxation flux, not a
+horizon problem.** The continuum Leaver seed is not an eigenmode of the FD
+operator, so it relaxes by *radiating outward*. On ks050 the shell energy crashes
+`3.8e-4 → 1.0e-4` by t≈140 (loses 75%) and `F(r=60)` reaches **−23× Leaver**.
+This outward flux at large r dominates the shell energy budget by 100–1000× and
+buries the quiet horizon signal; `d ln E/dt` is therefore useless as a Γ estimate
+(it tracks F_out, not F_in). **This resurrects the discrete-stationary-seed lever
+that §4-H2 declared dead** — that verdict was about the evolving 1.4× (object (a),
+a different thing). The frozen-KS data shows the dominant contaminant is exactly a
+continuum-seed-vs-FD-eigenmode mismatch, which a discrete seed *would* remove.
+
+**Next (in flight):** `params_ks050long.txt`, job 24530500 — frozen KS to
+**1800 M**, checkpointed. THE test: does F(2)/2E plateau once the outward
+transient (peaks t≈150) decays, and where? At t=300 it is still climbing through
+0.12×. *Falsified by:* a plateau well below Leaver (→ the FD-eigenmode mismatch is
+irreducible on this grid and the discrete-seed lever is mandatory) or a runaway
+(→ the KS frozen slice is not stationary for the discrete field).
+
+### 3.13 [ADDENDUM 2026-08-05] DMD spectrum extraction, and a selection bug that misselected the mode in 3 of 5 runs
+
+**Method.** `frozen_dmd.py` projects `phi` onto the `m=1` harmonic in radial shells
+(`g = phi*(x-iy)/r`, summed per shell) to get a complex radial profile `P(r_k,t_j)`.
+Stacking these snapshots, `dmd_analyze.py` runs a reduced (exact) DMD:
+`P(r,t) = sum_n C_n e^{-i w_n t} R_n(r)`, so each DMD eigenvalue `lam_n = e^{-i w_n dt}`
+gives a mode frequency `w_n` and rate `Gamma_n = ln|lam_n|/dt`, and each DMD mode
+gives its radial eigenfunction `R_n(r)`. This is a **third, independent** `E_nlm`/`Gamma`
+estimator, orthogonal to the flux (§3.6) and mode-projection methods.
+
+**The bug (fixed 2026-08-05).** The old selection took the "dominant" mode as
+`argmax|lam_n|` (least-damped). On a finite box a spurious near-boundary/numerical
+mode can have `|lam|>1` (slowly growing) while carrying almost none of the field, so
+`|lam|`-ranking locks onto that spurion. Fixed to rank by **significance**
+`|b_n|*||Phi_n||` (how much of the real data mode n represents); the growing spurions
+have ~30x smaller significance and are robustly rejected. **Companion requirement:
+trim the initial transient** (`tmin`), else the loud decaying transient out-weighs the
+long-lived QBS.
+
+**Cross-run audit** (old `argmax|lam|` vs new significance, same trimmed data, vs
+Leaver E_nlm; a=0.9, A=1e-4, the `sweep0XX` evolving-metric test-field runs at 5 M
+cadence):
+
+| run | alpha | OLD w_R (|lam|) | NEW w_R (signif) | Leaver E | verdict |
+|---|---|---|---|---|---|
+| sweep025 | 0.25 | 0.463 (|lam|=1.25, growing) | **0.249** (|lam|=0.99) | 0.2479 | OLD misselects spurion |
+| sweep035 | 0.35 | 0.596 (|lam|=1.18, growing) | **0.344** (|lam|=1.00) | 0.3439 | OLD misselects spurion |
+| sweep040 | 0.40 | 0.391 | 0.391 | 0.3904 | agree (physical was least-damped) |
+| sweep045 | 0.45 | 0.435 | 0.435 | 0.4355 | agree |
+| sweep050 | 0.50 | **−0.595** (|lam|=1.03, growing) | **0.480** (|lam|=1.00) | 0.4782 | OLD misselects spurion |
+
+The new selection recovers the physical mode matching **Leaver E_nlm to 0.1–0.4% in
+every DMD-suitable run**; the old selection grabbed a growing spurion (wrong by ~2x,
+or even negative frequency) in 3 of 5. The two `agree` rows show the bug was
+data-dependent, not universal — where the physical mode happened to be least-damped,
+the old tool was fine. On sweep050 the new-selection rate `Gamma=-5.2e-4` also lands
+on Leaver `-5.21e-4`, though at ~9 periods of trimmed data the Γ resolution is coarse.
+
+**Caveat — frozenA050 is aliased for DMD.** Its 12 M plot cadence gives Nyquist
+`w=pi/12=0.262 < 0.478`, so the physical mode folds to `w~-0.046`; neither selection
+recovers it. The 12 M cadence was chosen for the |amplitude| envelope (mode_project),
+**not** for DMD frequency ID, which needs `dt < T/2 ~ 6.5 M`. Use the 4–5 M cadence
+runs (ksdmd, sweeps) for DMD.
+
+**Windowing-noise floor** (for future time-resolved `Gamma(t)` in the nonlinear
+regime), measured on frozen ksdmd with `dmd_window_scan.py`: blind least-damped
+selection on short windows is catastrophic (36 M windows → 7x scatter, +1250% bias),
+but that is a *mode-selection* artifact; anchoring to a tracked frequency drops the
+scatter 1–2 orders of magnitude to ~1e-3 (code units), roughly flat down to ~80–120 M
+windows. See `dmd_window_noise.png`.
+
 ---
 
 ## 4. Open — current leading hypotheses, NOT established
