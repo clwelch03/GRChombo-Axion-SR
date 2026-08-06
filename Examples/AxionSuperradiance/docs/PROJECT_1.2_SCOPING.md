@@ -1,10 +1,6 @@
-# Scoping: Project 1.2 — NR validation of superradiant cloud dynamics
+# Project 1.2: Tier-1 Calibration — Superradiant Cloud Dynamics (Frozen Kerr)
 
-> **Status: EXPLORATORY.** Primary focus remains reproducing arXiv:2510.17967
-> (the BBH-in-scalar dephasing paper), including the full-GR TwoPunctures
-> coalescence run scoped in `NR_BBH_SCOPING.md`, which stays on the critical
-> path. This document scopes a *separate, additional* strand we are only
-> beginning to explore. Nothing here supersedes the paper-reproduction plan.
+> **Status: PRIMARY FOCUS.** This is the foundation of a multi-tier superradiance exploration program (see CLAUDE.md). Tier 1 (this project) calibrates and validates the physics on fixed backgrounds. Tier 2 (BBH validation run, `NR_BBH_SCOPING.md`) proves the code works on realistic problems. Tier 3 (exploratory) will investigate novel regimes once Tier 1–2 are complete and robust.
 
 >
 > **UPDATE 2026-07-28 (Project 1.2-A / single-BH linear rates).** The linear-rates
@@ -17,6 +13,19 @@
 > ("Cowling") capability we "don't have yet" is now BUILT for the single-BH case
 > (param `evolve_metric=0`). E_nlm is validated vs Leaver to sub-0.3%; Gamma_nlm is
 > the open blocker (near-horizon flux numerics).
+
+## Quick Summary: Tier-1 Roadmap
+
+| Phase | What | Cost | Status | Output |
+|---|---|---|---|---|
+| **1A** | Linear rates at α ∈ [0.3, 0.6], measure E_nlm & Γ_nlm vs Leaver | ~1 week compute | In progress | Validated eigenmode seed |
+| **1B** | Nonlinear saturation: add self-interaction, sweep amplitudes | ~1–2 weeks compute | Next (start after 1A) | 1st publishable paper |
+| **1C** | Full backreaction: evolve metric, measure Γ suppression | ~2–3 weeks compute | After 1B | 2nd publishable paper |
+| **1D** | Tidal disruption: superposed binary, measure ε_crit | Later | After 1C | Solver input calibration |
+
+All phases use frozen analytic backgrounds (no CCZ4/TwoPunctures). High science output per core-hour.
+
+---
 
 ## What Project 1.2 is
 
@@ -106,11 +115,31 @@ Reuses the most existing machinery:
 3. Sweep α and a; build the E_nlm(α,a), Gamma_nlm(α,a) comparison table vs the
    continued-fraction values. Flag where they diverge (the deliverable).
 
-## Later targets (not yet scoped in detail)
+## Tier-1 Full Roadmap (not yet all started)
 
-- **Tidal disruption:** analytic superposed-binary BG + prescribed orbit; grown
-  cloud; measure the critical tidal moment ε_crit vs the α⁶ static prediction as
-  a function of orbital frequency at large α.
-- **Self-interaction mixing:** requires a **new self-interaction potential**
-  (`Potential.hpp` is currently ½m²φ² only — add the axion cosine / quartic);
-  finite-occupation level-transfer efficiency.
+### Phase 1A: Linear rates (in progress)
+- Eigenmode seed validation at α ∈ [0.3, 0.6], a ∈ [0.5, 0.99]
+- Benchmark E_nlm and Γ_nlm vs Leaver
+- Status: linear rates extraction in progress; eigenmode seed built
+
+### Phase 1B: Nonlinear saturation (next, ~1–2 weeks compute)
+- Add self-interaction term to `Potential.hpp` (axion cosine or quartic)
+- Frozen-Kerr nonlinear amplitude sweeps at same (α, a) grid
+- Measure: saturation amplitude vs initial amplitude, mode-mixing onset
+- Compare to nonlinear-Schrödinger predictions
+- **Deliverable:** publishable paper on self-interaction saturation dynamics
+
+### Phase 1C: Single-BH backreaction (next, ~2–3 weeks compute)
+- Same (α, a) grid with `evolve_metric = 1` (full GR feedback)
+- Measure backreaction suppression of Γ_nlm, horizon mass/spin accretion
+- Compare frozen vs backreacting curves to quantify the effect
+- Identify regimes where backreaction is negligible vs critical
+- **Deliverable:** backreaction-effect map + second publishable paper
+
+### Phase 1D (later): Tidal disruption
+- Analytic superposed-binary background with prescribed orbit
+- Grown cloud; measure ε_crit vs α⁶ static prediction
+- Sweep orbital frequency and mass ratio
+- **Deliverable:** tidal-disruption calibration for the semi-analytic solver
+
+All Phase-1 work uses fixed analytic backgrounds (no CCZ4, no constraint-solving). High scientific output per core-hour; enables Phase 2 & 3.

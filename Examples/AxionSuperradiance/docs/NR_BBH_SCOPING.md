@@ -1,14 +1,13 @@
-# Scoping: BBH-in-scalar NR simulation (the faithful Fig. 1 ingredient)
+# Tier 2: BBH Validation Proof-of-Concept
 
-**Goal.** Produce the numerical-relativity waveform that Fig. 1 of arXiv:2510.17967
-is built on: an **equal-mass BBH inspiral–merger evolving inside a scalar cloud**,
-with the gravitational waveform (Weyl4 → h) extracted. This is the one missing
-ingredient behind every remaining caveat in the waveform work (see PROGRESS.md):
-it is what turns the injection-recovery from a self-consistency check into an
-actual reproduction of the paper.
+**Goal.** Run one quasi-circular equal-mass BBH merger in scalar-field spacetime to demonstrate:
+1. The code handles full 3+1D GR+scalar dynamics on binary spacetimes
+2. Results are consistent with semi-analytic predictions (ionization torque, waveform dephasing)
+3. The scaling and cost are as expected (enables Tier-3 exploratory runs)
 
-Everything else (the ionization torque model, `IMRPhenomXP_Scalar`, the PE
-pipeline) is done and validated. This document scopes only the NR run.
+This is **not** a precision reproduction of arXiv:2510.17967 (that would be a future, separate project). Rather, it is a validation milestone: after Tier 1 (frozen-Kerr calibration) is complete and the code is trusted, a single high-fidelity BBH run confirms the tools work end-to-end on realistic physics.
+
+**Why this matters:** Tier 1 calibrates on fixed backgrounds (cheap, isolated). But superradiance in real binary mergers involves full backreaction, tidal fields, and dynamical metric evolution. Tier 2 tests whether the frozen-Kerr calibration predictions hold when all couplings are turned on. It's a critical validation gate before Tier 3.
 
 ---
 
