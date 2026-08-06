@@ -1,7 +1,17 @@
 # GRChombo-Axion-SR
 
-Numerical GR simulations of axion superradiance around black holes, built on GRChombo.
-This repo is a fork of GRTLCollaboration/GRChombo. Physics code lives in Examples/AxionSuperradiance/.
+Numerical GR simulations of axion superradiance around black holes, built on GRChombo. This repo is a fork of GRTLCollaboration/GRChombo. Physics code lives in Examples/AxionSuperradiance/.
+
+## Research Program
+
+**Long-term goal:** Explore superradiance in novel regimes (high axion masses, nonlinear saturation, backreaction effects) and compare against semi-analytic predictions. Not focused on reproducing a single paper, but building a calibrated, validated framework for superradiance research.
+
+**Three-tier strategy:**
+1. **Tier 1 (Foundation):** Calibrate and validate on frozen-Kerr backgrounds (Project 1.2). Measure linear rates, nonlinear saturation, backreaction suppression. Quantify where hydrogenic/perturbative approximations fail.
+2. **Tier 2 (Proof-of-concept):** Single BBH validation run (quasi-circular, equal-mass). Show the code works on binary scenarios; validate semi-analytic tool on a realistic BBH problem.
+3. **Tier 3 (Exploration):** Once calibrated and validated, attack frontier problems: high-mass regimes, eccentric/precessing binaries, multi-mode interactions, tidal disruption, etc.
+
+arXiv:2510.17967 (Roy et al., scalar fields around BBH binaries) is a reference point for validation methodology, not the end goal.
 
 ## Cluster: Lawrencium (LBNL)
 
