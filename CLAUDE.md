@@ -86,6 +86,12 @@ an exact analytic answer (e.g. `evolve_metric = 0` makes `d/dt` Killing, so a
 correct eigenmode must give a *time-independent* flux at every radius). Don't
 chase secondary threads mid-task -- note them and move on.
 
+**Naming style (the user cares about this):** use long, informative variable
+names, not cryptic abbreviations. `cloud_norm` not `anorm`, `t_gamma` not `tg`,
+`gamma_shift` not `dG`, `init_amplitude` not `amp`. A reader should be able to
+tell what a variable is without tracing its definition. (Legacy short names in
+older files -- `psi`, `pi`, `px`, `ip` -- can stay; the rule is for new code.)
+
 ## Pulling upstream GRChombo updates
 
 ```bash
