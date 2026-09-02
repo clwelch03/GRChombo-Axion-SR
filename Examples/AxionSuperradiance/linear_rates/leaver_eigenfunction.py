@@ -59,12 +59,16 @@ def series_coeffs(omega, alpha, a, l, m, Nmax):
     return coeffs
 
 
-def R_of_r(rr, omega, alpha, a, coeffs):
-    """Evaluate the Leaver ansatz at BL radius rr (mpmath complex)."""
+def R_of_r(rr, omega, alpha, a, coeffs, m=1):
+    """Evaluate the Leaver ansatz at BL radius rr (mpmath complex).
+
+    ``m`` is explicit because the horizon frequency in the radial prefactor is
+    mode-dependent.  The default preserves the historical m=1 callers.
+    """
     mu = alpha
     b = mp.sqrt(1 - a * a)
     rp, rm = 1 + b, 1 - b
-    wc = a * 1 / (2 * rp)                     # m=1
+    wc = a * m / (2 * rp)
     q = mp.sqrt(mu * mu - omega * omega)
     if mp.re(q) > 0:
         q = -q
