@@ -92,6 +92,20 @@ names, not cryptic abbreviations. `cloud_norm` not `anorm`, `t_gamma` not `tg`,
 tell what a variable is without tracing its definition. (Legacy short names in
 older files -- `psi`, `pi`, `px`, `ip` -- can stay; the rule is for new code.)
 
+**Build from-scratch reproductions incrementally, in small steps the user
+follows.** When the task is to faithfully reproduce a paper's result (e.g. the
+`repro/dolan-coupled-tower` branch, rebuilding Dolan 1212.1477 Sec. III from
+scratch): don't write the whole thing autonomously and hand back a finished
+module. Propose one piece at a time (one equation, one function, one test),
+explain what it does, and let the user follow and confirm before moving to the
+next piece. Don't silently reuse code lifted wholesale from elsewhere in the
+repo (e.g. the existing `radial1d/` single-mode solver) without discussing it
+first, even if it would be faster -- the point of a from-scratch rebuild is
+that the user ends up actually understanding the numerics, not that a working
+result appears quickly. This matters more than usual on this project because
+the user is a physicist who is a relative novice to HPC/numerical methods and
+is deliberately using the reproduction as how they learn the method.
+
 ## Pulling upstream GRChombo updates
 
 ```bash
