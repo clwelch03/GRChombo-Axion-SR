@@ -106,6 +106,21 @@ result appears quickly. This matters more than usual on this project because
 the user is a physicist who is a relative novice to HPC/numerical methods and
 is deliberately using the reproduction as how they learn the method.
 
+*Hold the user's hand through the code.* One function -- often one block --
+at a time, written or explained so the user feels they could have written it
+themselves (better yet, let them write it). No multi-file drops, no "here's
+the finished module." Explain what each piece does and why before writing the
+next. If a step is getting long, stop and check in.
+
+*Don't skip the hard part of the reproduction to get a fast result.* The last
+attempt at this branch's work truncated to a single angular channel and never
+added the coupled-l tower -- the whole point of the exercise -- and it caused
+problems downstream. Whenever the plan defers the central difficulty
+("approximate this away for now, add it later"), that deferred piece is the
+next thing built after its prerequisite is verified, not an optional
+extension. On this branch specifically: the l-tower goes in immediately after
+the PML is validated, before any physics runs.
+
 ## Pulling upstream GRChombo updates
 
 ```bash
